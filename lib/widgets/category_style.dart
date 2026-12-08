@@ -1,0 +1,26 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/aircraft_types.dart';
+
+/// Colours and icons for categories.
+///
+/// An *extension* adds members to an existing type without changing it
+/// (like a Kotlin extension property). This keeps `aircraft_types.dart` free
+/// of UI code while still allowing `category.color` in widgets.
+extension CategoryStyle on AircraftCategory {
+  Color get color => switch (this) {
+    AircraftCategory.transport => Colors.blue.shade700,
+    AircraftCategory.tanker => Colors.orange.shade800,
+    AircraftCategory.reconnaissance => Colors.purple.shade600,
+    AircraftCategory.maritimePatrol => Colors.teal.shade600,
+    AircraftCategory.other => Colors.blueGrey.shade500,
+  };
+
+  IconData get icon => switch (this) {
+    AircraftCategory.transport => Icons.inventory_2,
+    AircraftCategory.tanker => Icons.local_gas_station,
+    AircraftCategory.reconnaissance => Icons.radar,
+    AircraftCategory.maritimePatrol => Icons.anchor,
+    AircraftCategory.other => Icons.flight,
+  };
+}
