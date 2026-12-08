@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'data/mock_aircraft_repository.dart';
-import 'screens/list_screen.dart';
+import 'screens/map_screen.dart';
 import 'state/aircraft_controller.dart';
 
 void main() {
@@ -26,7 +26,7 @@ class MilTrackerApp extends StatelessWidget {
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),
         ),
-        home: const ListScreen(),
+        home: const MapScreen(),
       ),
     );
   }
