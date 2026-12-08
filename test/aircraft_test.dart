@@ -1,0 +1,125 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mil_tracker/data/aircraft_types.dart';
+import 'package:mil_tracker/models/aircraft.dart';
+
+void main() {
+  group('Aircraft.fromJson', () {
+    test('parses a complete aircraft', () {
+      final a = Aircraft.fromJson({
+        'hex': 'AE1234',
+        'flight': 'RCH431',
+        'r': '07-7183',
+        't': 'C17',
+        'lat': 50.1,
+        'lon': 22.0,
+        'alt_baro': 24000,
+        'gs': 412.3,
+        'track': 95.5,
+        'squawk': '1234',
+        'seen': 1.2,
+      });
+
+      expect(a.hex, 'ae1234'); // normalised to lower case
+      expect(a.callsign, 'RCH431');
+      expect(a.registration, '07-7183');
+      expect(a.typeCode, 'C17');
+      expect(a.latitude, 50.1);
+      expect(a.longitude, 22.0);
+      expect(a.altitudeFt, 24000);
+      expect(a.onGround, isFalse);
+      expect(a.groundSpeedKt, 412.3);
+      expect(a.trackDeg, 95.5);
+      expect(a.squawk, '1234');
+      expect(a.seenSeconds, 1.2);
+      expect(a.hasPosition, isTrue);
+      expect(a.category, AircraftCategory.transport);
+      expect(a.typeName, 'Boeing C-17 Globemaster III');
+    });
+
+    test('accepts integers where doubles are expected', () {
+      // JSON has no int/double distinction; jsonDecode gives int for "22".
+      final a = Aircraft.fromJson({
+        'hex': 'ae1',
+        'lat': 50,
+        'lon': 22,
+        'gs': 400,
+      });
+      expect(a.latitude, 50.0);
+      expect(a.longitude, 22.0);
+      expect(a.groundSpeedKt, 400.0);
+    });
+
+    test('handles an aircraft with only hex', () {
+      final a = Aircraft.fromJson({'hex': '48d8a1'});
+
+      expect(a.hex, '48d8a1');
+      expect(a.callsign, isNull);
+      expect(a.registration, isNull);
+      expect(a.typeCode, isNull);
+      expect(a.latitude, isNull);
+      expect(a.longitude, isNull);
+      expect(a.altitudeFt, isNull);
+      expect(a.onGround, isFalse);
+      expect(a.groundSpeedKt, isNull);
+      expect(a.trackDeg, isNull);
+      expect(a.squawk, isNull);
+      expect(a.seenSeconds, isNull);
+      expect(a.hasPosition, isFalse);
+      expect(a.displayName, '48D8A1'); // falls back to hex
+      expect(a.category, AircraftCategory.other);
+      expect(a.typeName, 'Unknown type');
+    });
+
+    test('treats wrongly typed values as missing instead of crashing', () {
+      final a = Aircraft.fromJson({'hex': 'ae1', 'lat': 'north', 'flight': 42});
+      expect(a.latitude, isNull);
+      expect(a.callsign, isNull);
+    });
+
+    test('handles alt_baro "ground"', () {
+      final a = Aircraft.fromJson({'hex': '3f4a21', 'alt_baro': 'ground'});
+      expect(a.onGround, isTrue);
+      expect(a.altitudeFt, isNull);
+    });
+
+    test('trims the callsign and treats a blank one as missing', () {
+      expect(
+        Aircraft.fromJson({'hex': 'ae1', 'flight': 'RCH431  '}).callsign,
+        'RCH431',
+      );
+      expect(
+        Aircraft.fromJson({'hex': 'ae1', 'flight': '        '}).callsign,
+        isNull,
+      );
+    });
+
+    test(
+      'unknown type code maps to "other" and keeps the raw code as name',
+      () {
+        final a = Aircraft.fromJson({'hex': 'ae1', 't': 'ZZZZ'});
+        expect(a.category, AircraftCategory.other);
+        expect(a.typeName, 'ZZZZ');
+      },
+    );
+
+    test('throws FormatException when hex is missing', () {
+      expect(
+        () => Aircraft.fromJson({'flight': 'RCH1'}),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('parseAircraftResponse', () {
+    test('parses the ac array and skips entries without hex', () {
+      const body =
+          '{"ac": [{"hex": "ae1"}, {"flight": "NOHEX"}, {"hex": "ae2"}], "now": 1}';
+      final list = parseAircraftResponse(body);
+      expect(list.map((a) => a.hex), ['ae1', 'ae2']);
+    });
+
+    test('returns an empty list when ac is missing', () {
+      expect(parseAircraftResponse('{"now": 1}'), isEmpty);
+    });
+  });
+}
