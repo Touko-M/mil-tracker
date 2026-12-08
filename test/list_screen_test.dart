@@ -42,4 +42,34 @@ void main() {
     // The text field was cleared too, not just the controller's query.
     expect(find.text('nothing-matches'), findsNothing);
   });
+
+  testWidgets('tapping a row opens details; star toggles following', (
+    tester,
+  ) async {
+    await pumpListScreen(tester);
+    await tester.pumpAndSettle();
+
+    // The test screen is small and ListView.builder only builds visible
+    // rows, so narrow the list first (search by type code).
+    await tester.enterText(find.byType(TextField), 'p8');
+    await tester.pump();
+    await tester.tap(find.text('4B1A07')); // P-8 without a callsign
+    await tester.pumpAndSettle();
+    expect(find.text('Photo coming soon'), findsOneWidget);
+    expect(find.text('–'), findsWidgets); // missing squawk shown as a dash
+
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    await tester.tap(find.byTooltip('Follow'));
+    await tester.pump();
+    expect(find.byIcon(Icons.star_border), findsNothing);
+
+    // Back on the list, the "Following" filter now shows just that aircraft.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '');
+    await tester.tap(find.text('Following'));
+    await tester.pump();
+    expect(find.text('4B1A07'), findsOneWidget);
+    expect(find.text('RCH431'), findsNothing);
+  });
 }
