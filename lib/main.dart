@@ -48,6 +48,7 @@ class MilTrackerApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'Mil Tracker',
+        debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),
         ),
