@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/api_config.dart';
 import '../data/photo_repository.dart';
 import '../models/aircraft.dart';
 import 'category_style.dart';
+import 'open_url.dart';
 
 /// The image area at the top of the detail screen: a Planespotters photo
 /// with the photographer credit, or a placeholder.
@@ -71,24 +71,6 @@ class _PhotoWithCredit extends StatelessWidget {
   final AircraftPhoto photo;
   final Aircraft aircraft;
 
-  Future<void> _openPhotoPage(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context); // before the await
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri.parse(photo.pageUrl),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Exception {
-      // e.g. no browser installed; handled below like `false`.
-    }
-    if (!opened) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't open the photo page.")),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -98,7 +80,7 @@ class _PhotoWithCredit extends StatelessWidget {
         AspectRatio(
           aspectRatio: 16 / 9,
           child: GestureDetector(
-            onTap: () => _openPhotoPage(context),
+            onTap: () => openUrl(context, photo.pageUrl),
             child: Image.network(
               photo.thumbnailUrl,
               headers: const {'User-Agent': userAgent},
@@ -116,7 +98,7 @@ class _PhotoWithCredit extends StatelessWidget {
         // Required credit: photographer + Planespotters, linking to the
         // photo's page.
         InkWell(
-          onTap: () => _openPhotoPage(context),
+          onTap: () => openUrl(context, photo.pageUrl),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Row(

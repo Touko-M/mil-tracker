@@ -12,10 +12,14 @@ class AircraftMarker extends StatelessWidget {
     super.key,
     required this.aircraft,
     required this.onTap,
+    this.followed = false,
   });
 
   final Aircraft aircraft;
   final VoidCallback onTap;
+
+  /// Followed aircraft get an amber ring so they stand out on a busy map.
+  final bool followed;
 
   @override
   Widget build(BuildContext context) {
@@ -28,14 +32,26 @@ class AircraftMarker extends StatelessWidget {
       onTap: onTap,
       child: Tooltip(
         message: aircraft.displayName,
-        child: Transform.rotate(
-          angle: angle,
-          child: Icon(
-            Icons.flight,
-            size: 32,
-            color: aircraft.category.color,
-            // White halo keeps the icon readable on any map background.
-            shadows: const [Shadow(color: Colors.white, blurRadius: 4)],
+        child: DecoratedBox(
+          // No ring -> an empty decoration that draws nothing.
+          decoration: followed
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.7),
+                  border: Border.all(color: Colors.amber.shade700, width: 3),
+                )
+              : const BoxDecoration(),
+          child: Center(
+            child: Transform.rotate(
+              angle: angle,
+              child: Icon(
+                Icons.flight,
+                size: 32,
+                color: aircraft.category.color,
+                // White halo keeps the icon readable on any map background.
+                shadows: const [Shadow(color: Colors.white, blurRadius: 4)],
+              ),
+            ),
           ),
         ),
       ),
