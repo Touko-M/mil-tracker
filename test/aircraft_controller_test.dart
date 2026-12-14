@@ -23,7 +23,7 @@ void main() {
 
   test('loads into the Loaded state', () {
     expect(controller.state, isA<Loaded>());
-    expect(controller.filteredAircraft, hasLength(10));
+    expect(controller.filteredAircraft, hasLength(12));
   });
 
   test(
@@ -50,7 +50,7 @@ void main() {
 
     controller.clearFilters();
     expect(controller.hasActiveFilters, isFalse);
-    expect(controller.filteredAircraft, hasLength(10));
+    expect(controller.filteredAircraft, hasLength(12));
     expect(controller.isFollowed('ae01c3'), isTrue); // following survives
   });
 

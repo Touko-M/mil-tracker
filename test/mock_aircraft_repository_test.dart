@@ -6,7 +6,7 @@ void main() {
     const repo = MockAircraftRepository(delay: Duration.zero);
     final aircraft = await repo.fetchMilitaryAircraft();
 
-    expect(aircraft, hasLength(10));
+    expect(aircraft, hasLength(12));
     expect(aircraft.where((a) => a.callsign == null), isNotEmpty);
     expect(aircraft.where((a) => a.onGround), isNotEmpty);
     expect(aircraft.where((a) => !a.hasPosition), isNotEmpty);
