@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -17,9 +19,13 @@ import '../widgets/category_chip.dart';
 /// out of receiver coverage) the screen keeps showing those last known
 /// values with a "No longer visible" notice instead of crashing or closing.
 class DetailScreen extends StatefulWidget {
-  const DetailScreen({super.key, required this.hex});
+  const DetailScreen({super.key, required this.hex, this.clock = DateTime.now});
 
   final String hex;
+
+  /// Returns the current time; tests pass a fake one. (`DateTime.now`
+  /// without parentheses is the function itself, not a call.)
+  final DateTime Function() clock;
 
   @override
   State<DetailScreen> createState() => _DetailScreenState();
@@ -30,6 +36,27 @@ class _DetailScreenState extends State<DetailScreen> {
 
   /// When the data containing [_lastKnown] arrived.
   DateTime? _lastKnownAt;
+
+  /// Rebuilds the screen every second so that "Last seen", "Updated" and
+  /// the "No longer visible" banner count up between refreshes. Without it
+  /// those values froze until something else (like the star) rebuilt the
+  /// screen. Rebuilding this one small screen once a second is cheap.
+  late final Timer _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _ticker.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +84,19 @@ class _DetailScreenState extends State<DetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(aircraft?.displayName ?? widget.hex.toUpperCase()),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(aircraft?.displayName ?? widget.hex.toUpperCase()),
+            // When the latest data arrived, so it's visible whether a
+            // refresh has landed (or failed) while this screen is open.
+            if (updatedAt != null)
+              Text(
+                'Updated ${formatAgo(widget.clock().difference(updatedAt))}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: followed ? 'Stop following' : 'Follow',
@@ -78,7 +117,7 @@ class _DetailScreenState extends State<DetailScreen> {
               context,
               aircraft,
               // How old the shown values are, in addition to `seen`.
-              dataAge: DateTime.now().difference(lastKnownAt),
+              dataAge: widget.clock().difference(lastKnownAt),
               visible: current != null,
             ),
     );
