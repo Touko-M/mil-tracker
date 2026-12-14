@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mil_tracker/data/aircraft_repository.dart';
+import 'package:mil_tracker/data/location_service.dart';
 import 'package:mil_tracker/data/mock_aircraft_repository.dart';
 import 'package:mil_tracker/models/aircraft.dart';
 import 'package:mil_tracker/screens/map_screen.dart';
 import 'package:mil_tracker/state/aircraft_controller.dart';
 import 'package:mil_tracker/widgets/aircraft_marker.dart';
 import 'package:provider/provider.dart';
+
+import 'fakes.dart';
 
 /// Only aircraft without a position: the map has nothing to draw.
 class _NoPositionsRepository implements AircraftRepository {
@@ -19,16 +23,20 @@ class _NoPositionsRepository implements AircraftRepository {
 void main() {
   Future<AircraftController> pumpMap(
     WidgetTester tester,
-    AircraftRepository repo,
-  ) async {
+    AircraftRepository repo, {
+    LocationService? location,
+  }) async {
     final controller = AircraftController(repo);
     // runAsync: widget tests run on a fake clock, so the mock's
     // Future.delayed would otherwise never complete.
     await tester.runAsync(controller.load);
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: controller,
-        child: const MaterialApp(home: MapScreen()),
+      Provider<LocationService>.value(
+        value: location ?? FakeLocationService(const LocationUnavailable()),
+        child: ChangeNotifierProvider.value(
+          value: controller,
+          child: const MaterialApp(home: MapScreen()),
+        ),
       ),
     );
     return controller;
@@ -83,5 +91,61 @@ void main() {
         .widgetList<AircraftMarker>(find.byType(AircraftMarker))
         .where((m) => m.followed);
     expect(followedMarkers.single.aircraft.hex, 'ae07a1');
+  });
+
+  group('Centre on me', () {
+    const sample = MockAircraftRepository(delay: Duration.zero);
+
+    testWidgets('denied: clear message, map keeps working', (tester) async {
+      final location = FakeLocationService(const LocationDenied());
+      await pumpMap(tester, sample, location: location);
+      final markersBefore = find.byType(AircraftMarker).evaluate().length;
+
+      await tester.tap(find.byTooltip('Centre on me'));
+      await tester.pump(); // the fake answers
+      await tester.pump(); // the SnackBar starts showing
+
+      expect(location.requests, 1);
+      expect(find.textContaining('Location permission denied'), findsOneWidget);
+      expect(find.text('Open settings'), findsNothing);
+      expect(find.byTooltip('Your location'), findsNothing);
+      // Nothing else broke: same markers, button usable again.
+      expect(find.byType(AircraftMarker).evaluate().length, markersBefore);
+      await tester.tap(find.byTooltip('Centre on me'));
+      await tester.pump();
+      expect(location.requests, 2);
+    });
+
+    testWidgets('denied forever: "Open settings" opens the app settings', (
+      tester,
+    ) async {
+      final location = FakeLocationService(const LocationDeniedForever());
+      await pumpMap(tester, sample, location: location);
+
+      await tester.tap(find.byTooltip('Centre on me'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('blocked for this app'), findsOneWidget);
+
+      // Let the SnackBar finish sliding in before tapping its button.
+      // (pumpAndSettle would never settle: "Updated X s ago" ticks.)
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Open settings'));
+      await tester.pump();
+      expect(location.openedAppSettings, isTrue);
+    });
+
+    testWidgets('found: shows the user dot', (tester) async {
+      await pumpMap(
+        tester,
+        sample,
+        location: FakeLocationService(const LocationFound(LatLng(61.5, 23.8))),
+      );
+
+      await tester.tap(find.byTooltip('Centre on me'));
+      await tester.pump();
+
+      expect(find.byTooltip('Your location'), findsOneWidget);
+    });
   });
 }

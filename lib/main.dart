@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'data/adsb_lol_aircraft_repository.dart';
 import 'data/followed_storage.dart';
+import 'data/location_service.dart';
 import 'data/photo_repository.dart';
 import 'screens/map_screen.dart';
 import 'state/aircraft_controller.dart';
@@ -29,6 +30,9 @@ class MilTrackerApp extends StatelessWidget {
       providers: [
         // A plain Provider: the photo repository never changes, so nothing
         // needs to listen to it.
+        Provider<LocationService>(
+          create: (_) => const GeolocatorLocationService(),
+        ),
         Provider<PhotoRepository>(
           create: (_) => PlanespottersPhotoRepository(httpClient),
         ),

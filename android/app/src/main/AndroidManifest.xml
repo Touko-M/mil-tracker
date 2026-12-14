@@ -2,6 +2,12 @@
     <!-- Needed to download OpenStreetMap tiles (and, in phase 2, API data).
          Debug builds get it implicitly; release builds do not. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Centre on me" (geolocator). Asked for only when the button is
+         pressed. Both are declared so Android 12+ can offer the user
+         "approximate" or "precise"; approximate is enough for this app.
+         No background location: the app never tracks the user. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="mil_tracker"
         android:name="${applicationName}"

@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/location_service.dart';
 import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
 import '../widgets/aircraft_marker.dart';
@@ -14,12 +17,92 @@ import 'detail_screen.dart';
 import 'list_screen.dart';
 
 /// Start screen: OpenStreetMap with one marker per aircraft.
-class MapScreen extends StatelessWidget {
+///
+/// Stateful for the "Centre on me" feature: it owns the [MapController]
+/// that moves the map, and remembers the user's position. Like the photo
+/// lookup, that is local UI state, so it doesn't go into the global
+/// AircraftController.
+class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
   /// Over the Baltic Sea.
   static const _initialCenter = LatLng(58, 20);
   static const _initialZoom = 4.0;
+
+  /// Zoom level after "Centre on me": roughly a region of a country.
+  static const _myLocationZoom = 7.0;
+
+  final _mapController = MapController();
+  LatLng? _myPosition;
+  bool _locating = false;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  /// Asks for the location (and only now, on the button press, for the
+  /// permission) and centres the map on it. Every failure ends in a
+  /// SnackBar; the rest of the map keeps working.
+  Future<void> _centreOnMe() async {
+    final location = context.read<LocationService>();
+    final messenger = ScaffoldMessenger.of(context); // before the await
+    setState(() => _locating = true);
+    final result = await location.currentLocation();
+    if (!mounted) return; // the screen may be gone after the await
+    setState(() => _locating = false);
+
+    void show(String text, {SnackBarAction? action}) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: action,
+          // Longer than the default 4 s when there's a button to press.
+          duration: Duration(seconds: action == null ? 4 : 8),
+        ),
+      );
+
+    switch (result) {
+      case LocationFound(:final position):
+        setState(() => _myPosition = position);
+        // Zoom in, but never out if the user is already closer.
+        _mapController.move(
+          position,
+          math.max(_mapController.camera.zoom, _myLocationZoom),
+        );
+      case LocationDenied():
+        show(
+          'Location permission denied. The map works without it; '
+          'tap the button again if you change your mind.',
+        );
+      case LocationDeniedForever():
+        show(
+          'Location permission is blocked for this app. '
+          'You can allow it in the app settings.',
+          action: SnackBarAction(
+            label: 'Open settings',
+            onPressed: location.openAppSettings,
+          ),
+        );
+      case LocationServiceOff():
+        show(
+          'Location is turned off on this phone.',
+          action: SnackBarAction(
+            label: 'Settings',
+            onPressed: location.openLocationSettings,
+          ),
+        );
+      case LocationUnavailable():
+        show("Couldn't find your location. Try again in a moment.");
+    }
+  }
 
   void _openDetails(BuildContext context, Aircraft aircraft) {
     Navigator.push(
@@ -91,6 +174,21 @@ class MapScreen extends StatelessWidget {
         Loaded() => Stack(
           children: [
             _buildMap(context, controller, markerOrder),
+            // Above the attribution in the bottom-right corner.
+            Positioned(
+              right: 16,
+              bottom: 72,
+              child: FloatingActionButton.small(
+                tooltip: 'Centre on me',
+                onPressed: _locating ? null : _centreOnMe,
+                child: _locating
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location),
+              ),
+            ),
             // An empty map looks broken; say why it's empty instead.
             if (onMap.isEmpty)
               _MapEmptyOverlay(
@@ -108,6 +206,7 @@ class MapScreen extends StatelessWidget {
     AircraftController controller,
     List<Aircraft> markerOrder,
   ) => FlutterMap(
+    mapController: _mapController,
     options: const MapOptions(
       initialCenter: _initialCenter,
       initialZoom: _initialZoom,
@@ -125,6 +224,18 @@ class MapScreen extends StatelessWidget {
         // applicationId (android/app/build.gradle.kts).
         userAgentPackageName: 'fi.tamk.mil_tracker',
       ),
+      // The user's own position, below the aircraft so they stay tappable.
+      if (_myPosition case final myPosition?)
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: myPosition,
+              width: 22,
+              height: 22,
+              child: const _MyLocationDot(),
+            ),
+          ],
+        ),
       MarkerLayer(
         markers: [
           for (final aircraft in markerOrder)
@@ -247,6 +358,26 @@ class _RefreshButton extends StatelessWidget {
       tooltip: 'Refresh',
       icon: const Icon(Icons.refresh),
       onPressed: () => refreshWithFeedback(context, manual: true),
+    );
+  }
+}
+
+/// Blue dot with a white border, the usual "you are here" marker.
+class _MyLocationDot extends StatelessWidget {
+  const _MyLocationDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Your location',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.blue.shade600,
+          border: Border.all(color: Colors.white, width: 3),
+          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+        ),
+      ),
     );
   }
 }
