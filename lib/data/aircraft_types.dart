@@ -9,6 +9,7 @@ library;
 /// This is an "enhanced enum": each value carries a human-readable [label],
 /// similar to a Kotlin enum class with a constructor parameter.
 enum AircraftCategory {
+  fighter('Fighter'),
   transport('Transport'),
   tanker('Tanker'),
   // Includes airborne early warning (E-3 AWACS): it is surveillance rather
@@ -31,7 +32,39 @@ class AircraftTypeInfo {
 }
 
 /// Keys are ICAO type designators exactly as they appear in the `t` field.
+///
+/// Fighters: only EUFI has been seen in the live data so far (RAF Typhoons,
+/// 2026-12-14); fighters rarely broadcast ADS-B. The others are from memory
+/// of ICAO Doc 8643 and could not be checked against real data.
 const Map<String, AircraftTypeInfo> _types = {
+  // Fighters
+  'EUFI': AircraftTypeInfo(
+    'Eurofighter Typhoon',
+    AircraftCategory.fighter,
+  ), // seen live: ZK381, ZK438
+  'F35': AircraftTypeInfo(
+    'Lockheed Martin F-35 Lightning II',
+    AircraftCategory.fighter,
+  ),
+  'F16': AircraftTypeInfo(
+    'General Dynamics F-16 Fighting Falcon',
+    AircraftCategory.fighter,
+  ),
+  'F15': AircraftTypeInfo(
+    'McDonnell Douglas F-15 Eagle',
+    AircraftCategory.fighter,
+  ),
+  'F18H': AircraftTypeInfo('Boeing F/A-18 Hornet', AircraftCategory.fighter),
+  'F18S': AircraftTypeInfo(
+    'Boeing F/A-18E/F Super Hornet',
+    AircraftCategory.fighter,
+  ),
+  'RFAL': AircraftTypeInfo('Dassault Rafale', AircraftCategory.fighter),
+  // "GR4" (from the task) is the RAF variant name, not a designator.
+  'TOR': AircraftTypeInfo(
+    'Panavia Tornado',
+    AircraftCategory.fighter,
+  ), // VERIFY
   // Transport
   'C17': AircraftTypeInfo(
     'Boeing C-17 Globemaster III',

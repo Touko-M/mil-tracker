@@ -156,6 +156,16 @@ void main() {
     expect(broken.lastPosition, isNull);
   });
 
+  test('fighters, including the real-data code EUFI', () {
+    final typhoon = Aircraft.fromJson({'hex': '43c6d2', 't': 'EUFI'});
+    expect(typhoon.category, AircraftCategory.fighter);
+    expect(typhoon.typeName, 'Eurofighter Typhoon');
+    expect(
+      Aircraft.fromJson({'hex': 'ae1', 't': 'f35'}).category,
+      AircraftCategory.fighter,
+    ); // lookup ignores case
+  });
+
   group('parseAircraftResponse', () {
     test('parses the ac array and skips entries without hex', () {
       const body =

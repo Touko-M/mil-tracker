@@ -9,6 +9,7 @@ import '../data/aircraft_types.dart';
 /// of UI code while still allowing `category.color` in widgets.
 extension CategoryStyle on AircraftCategory {
   Color get color => switch (this) {
+    AircraftCategory.fighter => Colors.red.shade700,
     AircraftCategory.transport => Colors.blue.shade700,
     AircraftCategory.tanker => Colors.orange.shade800,
     AircraftCategory.reconnaissance => Colors.purple.shade600,
@@ -17,6 +18,8 @@ extension CategoryStyle on AircraftCategory {
   };
 
   IconData get icon => switch (this) {
+    // Material has no fighter-jet icon; a rocket reads as "fast".
+    AircraftCategory.fighter => Icons.rocket_launch,
     AircraftCategory.transport => Icons.inventory_2,
     AircraftCategory.tanker => Icons.local_gas_station,
     AircraftCategory.reconnaissance => Icons.radar,
