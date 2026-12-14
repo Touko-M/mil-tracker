@@ -8,6 +8,8 @@ import 'package:mil_tracker/screens/list_screen.dart';
 import 'package:mil_tracker/state/aircraft_controller.dart';
 import 'package:provider/provider.dart';
 
+import 'fakes.dart';
+
 /// Succeeds once (sample data), then fails like a phone in airplane mode.
 class _OfflineAfterFirstLoad implements AircraftRepository {
   bool _loaded = false;
@@ -26,11 +28,13 @@ class _OfflineAfterFirstLoad implements AircraftRepository {
 void main() {
   Future<void> pumpListScreen(WidgetTester tester) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => AircraftController(
-          const MockAircraftRepository(delay: Duration(milliseconds: 10)),
-        )..load(),
-        child: const MaterialApp(home: ListScreen()),
+      withFakePhotos(
+        ChangeNotifierProvider(
+          create: (_) => AircraftController(
+            const MockAircraftRepository(delay: Duration(milliseconds: 10)),
+          )..load(),
+          child: const MaterialApp(home: ListScreen()),
+        ),
       ),
     );
   }
@@ -73,7 +77,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('4B1A07')); // P-8 without a callsign
     await tester.pumpAndSettle();
-    expect(find.text('Photo coming soon'), findsOneWidget);
+    expect(find.text('No photo available'), findsOneWidget); // fake: none
     expect(find.text('–'), findsWidgets); // missing squawk shown as a dash
 
     expect(find.byIcon(Icons.star_border), findsOneWidget);
@@ -96,11 +100,13 @@ void main() {
   ) async {
     var now = DateTime(2026, 12, 14, 12);
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) =>
-            AircraftController(_OfflineAfterFirstLoad(), clock: () => now)
-              ..load(),
-        child: const MaterialApp(home: ListScreen()),
+      withFakePhotos(
+        ChangeNotifierProvider(
+          create: (_) =>
+              AircraftController(_OfflineAfterFirstLoad(), clock: () => now)
+                ..load(),
+          child: const MaterialApp(home: ListScreen()),
+        ),
       ),
     );
     await tester.pumpAndSettle();

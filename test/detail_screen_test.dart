@@ -8,6 +8,8 @@ import 'package:mil_tracker/state/aircraft_controller.dart';
 import 'package:mil_tracker/widgets/auto_refresh.dart';
 import 'package:provider/provider.dart';
 
+import 'fakes.dart';
+
 /// Returns whatever list the test puts in [aircraft].
 class _ListRepository implements AircraftRepository {
   List<Aircraft> aircraft = [];
@@ -22,9 +24,11 @@ void main() {
 
   Future<void> pumpDetail(WidgetTester tester, String hex) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: controller,
-        child: MaterialApp(home: DetailScreen(hex: hex)),
+      withFakePhotos(
+        ChangeNotifierProvider.value(
+          value: controller,
+          child: MaterialApp(home: DetailScreen(hex: hex)),
+        ),
       ),
     );
   }
@@ -129,12 +133,14 @@ void main() {
         'refreshed by the auto-refresh timer', (tester) async {
       repo.aircraft = [rch431(altitude: 24000)];
       await tester.pumpWidget(
-        ChangeNotifierProvider(
-          create: (_) => AircraftController(repo)..load(),
-          child: const MaterialApp(
-            home: AutoRefresh(
-              interval: Duration(seconds: 60),
-              child: ListScreen(),
+        withFakePhotos(
+          ChangeNotifierProvider(
+            create: (_) => AircraftController(repo)..load(),
+            child: const MaterialApp(
+              home: AutoRefresh(
+                interval: Duration(seconds: 60),
+                child: ListScreen(),
+              ),
             ),
           ),
         ),
@@ -166,10 +172,12 @@ void main() {
     });
 
     Future<void> pumpWithClock(WidgetTester tester) => tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: controller,
-        child: MaterialApp(
-          home: DetailScreen(hex: 'ae07a1', clock: () => now),
+      withFakePhotos(
+        ChangeNotifierProvider.value(
+          value: controller,
+          child: MaterialApp(
+            home: DetailScreen(hex: 'ae07a1', clock: () => now),
+          ),
         ),
       ),
     );
