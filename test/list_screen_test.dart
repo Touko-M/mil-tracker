@@ -120,4 +120,17 @@ void main() {
     expect(find.textContaining('No internet connection.'), findsOneWidget);
     expect(find.text('RCH431'), findsOneWidget); // old data still shown
   });
+
+  testWidgets('pull-to-refresh within 10 s says "Already up to date"', (
+    tester,
+  ) async {
+    await pumpListScreen(tester);
+    await tester.pumpAndSettle(); // the first load was the last request
+
+    await tester.fling(find.text('RCH431'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Already up to date (updated'), findsOneWidget);
+    expect(find.textContaining("Couldn't update"), findsNothing);
+  });
 }

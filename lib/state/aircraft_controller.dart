@@ -34,6 +34,29 @@ final class LoadFailed extends LoadState {
   final String message;
 }
 
+/// What happened when [AircraftController.refresh] was called, so the UI
+/// knows what (if anything) to tell the user.
+sealed class RefreshOutcome {
+  const RefreshOutcome();
+}
+
+/// Updated, or skipped for a reason not worth mentioning (a request was
+/// already running, or an automatic refresh during a Retry-After pause).
+final class RefreshDone extends RefreshOutcome {
+  const RefreshDone();
+}
+
+/// A manual refresh within 10 s of the previous request: nothing was sent.
+final class RefreshTooSoon extends RefreshOutcome {
+  const RefreshTooSoon();
+}
+
+/// The refresh failed; the old data is still shown.
+final class RefreshFailed extends RefreshOutcome {
+  const RefreshFailed(this.message);
+  final String message;
+}
+
 /// All app state in one place. Screens read it with `context.watch` and call
 /// its methods to change it; every change ends with [notifyListeners], which
 /// makes the watching widgets rebuild (comparable to a Compose ViewModel
@@ -168,15 +191,14 @@ class AircraftController extends ChangeNotifier {
 
   /// Updates data that is already shown, without the spinner.
   ///
-  /// Returns null when the data was updated or when no request was needed
-  /// (one already running, a manual refresh within 10 s, or waiting for
-  /// Retry-After). Returns an error message when the refresh failed; the old
-  /// data stays in place and the caller shows the message in a SnackBar.
+  /// Never switches to the full-screen error: on failure the old data stays
+  /// in place and the returned [RefreshFailed] tells the caller what to show
+  /// in a SnackBar.
   ///
   /// Does nothing unless data is shown: before the first successful load
   /// the full-screen error with its "Try again" button ([load]) is in charge.
-  Future<String?> refresh({bool manual = false}) async {
-    if (_state is! Loaded || _isFetching) return null;
+  Future<RefreshOutcome> refresh({bool manual = false}) async {
+    if (_state is! Loaded || _isFetching) return const RefreshDone();
 
     final now = _now();
     final retryNotBefore = _retryNotBefore;
@@ -184,25 +206,27 @@ class AircraftController extends ChangeNotifier {
       // Automatic refreshes wait silently; a manual one says why nothing
       // happens. +1 so we never say "0 s".
       final seconds = retryNotBefore.difference(now).inSeconds + 1;
-      return manual ? 'Request limit reached. Try again in $seconds s.' : null;
+      return manual
+          ? RefreshFailed('Request limit reached. Try again in $seconds s.')
+          : const RefreshDone();
     }
     final lastRequest = _lastRequestAt;
     if (manual &&
         lastRequest != null &&
         now.difference(lastRequest) < manualRefreshInterval) {
-      return null; // Too soon: the shown data is at most 10 s old anyway.
+      return const RefreshTooSoon(); // no request: saves the API quota
     }
 
     final request = _fetch(); // sets _isFetching before the first await
     notifyListeners(); // lets the UI show a small "refreshing" indicator
     try {
       _state = Loaded(await request, _now());
-      return null;
+      return const RefreshDone();
     } on ApiException catch (e) {
-      return e.message;
+      return RefreshFailed(e.message);
     } catch (e) {
       debugPrint('Unexpected refresh error: $e');
-      return 'Something went wrong.';
+      return const RefreshFailed('Something went wrong.');
     } finally {
       notifyListeners();
     }

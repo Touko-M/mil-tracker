@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../formatting.dart';
 import '../state/aircraft_controller.dart';
 
-/// Refreshes the data and, if that fails, tells the user in a SnackBar that
-/// the old data is still shown.
+/// Refreshes the data and tells the user in a SnackBar if it failed (the
+/// old data is still shown) or if a manual refresh came too soon.
 ///
 /// Used by the refresh button, pull-to-refresh and the auto-refresh timer,
 /// so the message looks the same no matter what triggered the refresh.
@@ -18,14 +18,30 @@ Future<void> refreshWithFeedback(
   final controller = context.read<AircraftController>();
   final messenger = ScaffoldMessenger.of(context);
 
-  final error = await controller.refresh(manual: manual);
-  if (error == null) return;
-
+  final outcome = await controller.refresh(manual: manual);
   final updatedAt = controller.lastUpdated;
-  final age = updatedAt == null
-      ? ''
-      : ' – showing data from ${formatAgo(DateTime.now().difference(updatedAt))}';
+  final dataAge = updatedAt == null
+      ? null
+      : DateTime.now().difference(updatedAt);
+
+  final message = switch (outcome) {
+    RefreshDone() => null,
+    // The 10 s limit counts from the last *request*. If that request
+    // failed, the data may be much older than 10 s, and "up to date" would
+    // be untrue.
+    RefreshTooSoon() =>
+      dataAge != null && dataAge <= AircraftController.manualRefreshInterval
+          ? 'Already up to date (updated ${formatAgo(dataAge)}).'
+          : 'Please wait a few seconds before refreshing again.',
+    RefreshFailed(:final message) =>
+      dataAge == null
+          ? "Couldn't update.\n$message"
+          : "Couldn't update – showing data from ${formatAgo(dataAge)}."
+                '\n$message',
+  };
+  if (message == null) return;
+
   messenger
     ..hideCurrentSnackBar() // don't queue up one per failed auto-refresh
-    ..showSnackBar(SnackBar(content: Text("Couldn't update$age.\n$error")));
+    ..showSnackBar(SnackBar(content: Text(message)));
 }

@@ -87,6 +87,9 @@ class _ScriptedRepository implements AircraftRepository {
   }
 }
 
+Matcher failedWith(String message) =>
+    isA<RefreshFailed>().having((f) => f.message, 'message', message);
+
 void refreshTests() {
   late _ScriptedRepository repo;
   late DateTime now;
@@ -107,7 +110,7 @@ void refreshTests() {
     ];
     now = now.add(const Duration(minutes: 1));
 
-    expect(await controller.refresh(), isNull);
+    expect(await controller.refresh(), isA<RefreshDone>());
     expect(controller.allAircraft, hasLength(2));
     expect(controller.lastUpdated, now);
   });
@@ -116,9 +119,16 @@ void refreshTests() {
     final before = controller.lastUpdated;
     repo.next = () async => throw const ApiException('No internet connection.');
 
-    final error = await controller.refresh();
+    final outcome = await controller.refresh();
 
-    expect(error, 'No internet connection.');
+    expect(
+      outcome,
+      isA<RefreshFailed>().having(
+        (f) => f.message,
+        'message',
+        'No internet connection.',
+      ),
+    );
     expect(controller.state, isA<Loaded>()); // not LoadFailed
     expect(controller.allAircraft.single.hex, 'aaaaaa');
     expect(controller.lastUpdated, before);
@@ -143,7 +153,7 @@ void refreshTests() {
     final callsBefore = repo.calls;
 
     now = now.add(const Duration(seconds: 5));
-    expect(await controller.refresh(manual: true), isNull);
+    expect(await controller.refresh(manual: true), isA<RefreshTooSoon>());
     expect(repo.calls, callsBefore);
 
     now = now.add(const Duration(seconds: 5)); // 10 s since load
@@ -156,20 +166,21 @@ void refreshTests() {
       'Request limit reached.',
       retryAfter: Duration(seconds: 120),
     );
-    expect(await controller.refresh(), 'Request limit reached.');
+    expect(await controller.refresh(), failedWith('Request limit reached.'));
     final callsAfter429 = repo.calls;
     repo.next = () async => [const Aircraft(hex: 'eeeeee')];
 
     now = now.add(const Duration(seconds: 60));
-    expect(await controller.refresh(), isNull); // automatic: silent skip
+    // automatic: silent skip
+    expect(await controller.refresh(), isA<RefreshDone>());
     expect(
       await controller.refresh(manual: true),
-      'Request limit reached. Try again in 61 s.',
+      failedWith('Request limit reached. Try again in 61 s.'),
     );
     expect(repo.calls, callsAfter429);
 
     now = now.add(const Duration(seconds: 60)); // Retry-After over
-    expect(await controller.refresh(), isNull);
+    expect(await controller.refresh(), isA<RefreshDone>());
     expect(repo.calls, callsAfter429 + 1);
     expect(controller.allAircraft.single.hex, 'eeeeee');
   });
@@ -177,7 +188,7 @@ void refreshTests() {
   test('refresh does nothing before the first successful load', () async {
     final failing = AircraftController(_FailingRepository());
     await failing.load();
-    expect(await failing.refresh(manual: true), isNull);
+    expect(await failing.refresh(manual: true), isA<RefreshDone>());
     expect(failing.state, isA<LoadFailed>());
   });
 }
