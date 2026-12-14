@@ -7,6 +7,7 @@ import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
 import '../widgets/category_style.dart';
 import '../widgets/error_retry_view.dart';
+import '../widgets/refresh_feedback.dart';
 import 'detail_screen.dart';
 
 /// Searchable, filterable list of aircraft.
@@ -140,13 +141,20 @@ class _ListScreenState extends State<ListScreen> {
             );
     }
 
-    // ListView.builder only builds the rows that are on screen, like
-    // LazyColumn in Compose.
-    return ListView.builder(
-      itemCount: aircraft.length,
-      itemBuilder: (context, index) => _AircraftTile(
-        aircraft: aircraft[index],
-        followed: controller.isFollowed(aircraft[index].hex),
+    // Pull down to refresh. The Future returned by onRefresh keeps the
+    // indicator spinning until the refresh is done.
+    return RefreshIndicator(
+      onRefresh: () => refreshWithFeedback(context, manual: true),
+      // ListView.builder only builds the rows that are on screen, like
+      // LazyColumn in Compose.
+      child: ListView.builder(
+        // Allow pulling even when the list is too short to scroll.
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: aircraft.length,
+        itemBuilder: (context, index) => _AircraftTile(
+          aircraft: aircraft[index],
+          followed: controller.isFollowed(aircraft[index].hex),
+        ),
       ),
     );
   }

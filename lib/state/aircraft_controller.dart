@@ -19,8 +19,11 @@ final class Loading extends LoadState {
 }
 
 final class Loaded extends LoadState {
-  const Loaded(this.aircraft);
+  const Loaded(this.aircraft, this.updatedAt);
   final List<Aircraft> aircraft;
+
+  /// When this data arrived (device clock). Shown as "Updated X s ago".
+  final DateTime updatedAt;
 }
 
 final class LoadFailed extends LoadState {
@@ -33,17 +36,47 @@ final class LoadFailed extends LoadState {
 /// makes the watching widgets rebuild (comparable to a Compose ViewModel
 /// exposing state that recomposes the UI).
 class AircraftController extends ChangeNotifier {
-  AircraftController(this._repository);
+  /// [clock] returns the current time. Tests pass a fake clock so they can
+  /// "wait" 10 seconds without actually waiting.
+  AircraftController(this._repository, {DateTime Function()? clock})
+    : _now = clock ?? DateTime.now;
 
   final AircraftRepository _repository;
+  final DateTime Function() _now;
+
+  /// A manual refresh (button, pull-to-refresh) sooner than this after the
+  /// previous request does nothing, to save the free API quota.
+  static const manualRefreshInterval = Duration(seconds: 10);
+
+  /// How long to pause after a 429 if the server didn't send Retry-After.
+  static const defaultRetryAfter = Duration(minutes: 1);
 
   LoadState _state = const Loading();
+
+  /// True while a request is in flight. Checked by both [load] and
+  /// [refresh], so two requests can never run at the same time.
+  bool _isFetching = false;
+  DateTime? _lastRequestAt;
+
+  /// After a 429, no refresh request is sent before this time.
+  DateTime? _retryNotBefore;
+
   String _searchQuery = '';
   final Set<AircraftCategory> _selectedCategories = {};
   bool _followingOnly = false;
   final Set<String> _followedHexes = {};
 
   LoadState get state => _state;
+
+  /// True while a background refresh runs (data stays visible meanwhile).
+  bool get isRefreshing => _isFetching && _state is Loaded;
+
+  /// When the shown data arrived, or null if nothing is loaded.
+  DateTime? get lastUpdated => switch (_state) {
+    Loaded(:final updatedAt) => updatedAt,
+    Loading() || LoadFailed() => null,
+  };
+
   String get searchQuery => _searchQuery;
   bool get followingOnly => _followingOnly;
 
@@ -88,12 +121,18 @@ class AircraftController extends ChangeNotifier {
     }).toList();
   }
 
+  /// First load, and "Try again" after an error: shows the full-screen
+  /// spinner, then the data or the full-screen error.
+  ///
+  /// Always sends a request (even during a Retry-After pause), because the
+  /// user explicitly asked for it and has nothing else to look at.
   Future<void> load() async {
+    if (_isFetching) return;
     _state = const Loading();
     notifyListeners();
     try {
-      final aircraft = await _repository.fetchMilitaryAircraft();
-      _state = Loaded(aircraft);
+      final aircraft = await _fetch();
+      _state = Loaded(aircraft, _now());
     } on ApiException catch (e) {
       // Already a user-friendly message from the repository.
       _state = LoadFailed(e.message);
@@ -104,6 +143,63 @@ class AircraftController extends ChangeNotifier {
       _state = const LoadFailed('Something went wrong while loading aircraft.');
     }
     notifyListeners();
+  }
+
+  /// Updates data that is already shown, without the spinner.
+  ///
+  /// Returns null when the data was updated or when no request was needed
+  /// (one already running, a manual refresh within 10 s, or waiting for
+  /// Retry-After). Returns an error message when the refresh failed; the old
+  /// data stays in place and the caller shows the message in a SnackBar.
+  ///
+  /// Does nothing unless data is shown: before the first successful load
+  /// the full-screen error with its "Try again" button ([load]) is in charge.
+  Future<String?> refresh({bool manual = false}) async {
+    if (_state is! Loaded || _isFetching) return null;
+
+    final now = _now();
+    final retryNotBefore = _retryNotBefore;
+    if (retryNotBefore != null && now.isBefore(retryNotBefore)) {
+      // Automatic refreshes wait silently; a manual one says why nothing
+      // happens. +1 so we never say "0 s".
+      final seconds = retryNotBefore.difference(now).inSeconds + 1;
+      return manual ? 'Request limit reached. Try again in $seconds s.' : null;
+    }
+    final lastRequest = _lastRequestAt;
+    if (manual &&
+        lastRequest != null &&
+        now.difference(lastRequest) < manualRefreshInterval) {
+      return null; // Too soon: the shown data is at most 10 s old anyway.
+    }
+
+    final request = _fetch(); // sets _isFetching before the first await
+    notifyListeners(); // lets the UI show a small "refreshing" indicator
+    try {
+      _state = Loaded(await request, _now());
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (e) {
+      debugPrint('Unexpected refresh error: $e');
+      return 'Something went wrong.';
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /// The one place that calls the repository. Keeps the bookkeeping shared
+  /// by [load] and [refresh]: the in-flight flag and the Retry-After pause.
+  Future<List<Aircraft>> _fetch() async {
+    _isFetching = true;
+    _lastRequestAt = _now();
+    try {
+      return await _repository.fetchMilitaryAircraft();
+    } on RateLimitException catch (e) {
+      _retryNotBefore = _now().add(e.retryAfter ?? defaultRetryAfter);
+      rethrow;
+    } finally {
+      _isFetching = false;
+    }
   }
 
   void setSearchQuery(String query) {

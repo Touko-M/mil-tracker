@@ -1,9 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mil_tracker/data/aircraft_repository.dart';
+import 'package:mil_tracker/data/api_exception.dart';
 import 'package:mil_tracker/data/mock_aircraft_repository.dart';
+import 'package:mil_tracker/models/aircraft.dart';
 import 'package:mil_tracker/screens/list_screen.dart';
 import 'package:mil_tracker/state/aircraft_controller.dart';
 import 'package:provider/provider.dart';
+
+/// Succeeds once (sample data), then fails like a phone in airplane mode.
+class _OfflineAfterFirstLoad implements AircraftRepository {
+  bool _loaded = false;
+
+  @override
+  Future<List<Aircraft>> fetchMilitaryAircraft() async {
+    if (_loaded) {
+      throw const ApiException('No internet connection.');
+    }
+    _loaded = true;
+    return const MockAircraftRepository(delay: Duration.zero)
+        .fetchMilitaryAircraft();
+  }
+}
 
 void main() {
   Future<void> pumpListScreen(WidgetTester tester) async {
@@ -71,5 +89,29 @@ void main() {
     await tester.pump();
     expect(find.text('4B1A07'), findsOneWidget);
     expect(find.text('RCH431'), findsNothing);
+  });
+
+  testWidgets('failed pull-to-refresh keeps the list and shows a SnackBar', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 14, 12);
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) =>
+            AircraftController(_OfflineAfterFirstLoad(), clock: () => now)
+              ..load(),
+        child: const MaterialApp(home: ListScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Get past the 10 s manual-refresh throttle that started with the load.
+    now = now.add(const Duration(seconds: 11));
+
+    await tester.fling(find.text('RCH431'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("Couldn't update"), findsOneWidget);
+    expect(find.textContaining('No internet connection.'), findsOneWidget);
+    expect(find.text('RCH431'), findsOneWidget); // old data still shown
   });
 }

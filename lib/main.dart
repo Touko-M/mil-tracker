@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'data/adsb_lol_aircraft_repository.dart';
 import 'screens/map_screen.dart';
 import 'state/aircraft_controller.dart';
+import 'widgets/auto_refresh.dart';
 
 void main() {
   runApp(const MilTrackerApp());
@@ -29,7 +30,7 @@ class MilTrackerApp extends StatelessWidget {
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),
         ),
-        home: const MapScreen(),
+        home: const AutoRefresh(child: MapScreen()),
       ),
     );
   }

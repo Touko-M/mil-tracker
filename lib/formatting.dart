@@ -30,6 +30,11 @@ String formatSeen(double? seconds) {
   return '${(seconds / 60).round()} min ago';
 }
 
+/// A [Duration] as "12 s ago" / "3 min ago". Negative durations (device
+/// clock changed) are shown as 0 s rather than "-5 s ago".
+String formatAgo(Duration age) =>
+    formatSeen(age.isNegative ? 0 : age.inSeconds.toDouble());
+
 String orMissing(String? value) => value ?? missingValue;
 
 /// 24000 -> "24,000". Written by hand to avoid adding the intl package

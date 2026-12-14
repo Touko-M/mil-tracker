@@ -7,6 +7,8 @@ import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
 import '../widgets/aircraft_marker.dart';
 import '../widgets/error_retry_view.dart';
+import '../widgets/refresh_feedback.dart';
+import '../widgets/updated_ago_text.dart';
 import 'detail_screen.dart';
 import 'list_screen.dart';
 
@@ -34,10 +36,21 @@ class MapScreen extends StatelessWidget {
         .where((a) => a.hasPosition)
         .toList();
     final total = controller.allAircraft.where((a) => a.hasPosition).length;
+    final updatedAt = controller.lastUpdated;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Military aircraft'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Military aircraft'),
+            if (updatedAt != null)
+              UpdatedAgoText(
+                updatedAt: updatedAt,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
         actions: [
           if (controller.state is Loaded)
             Padding(
@@ -52,6 +65,7 @@ class MapScreen extends StatelessWidget {
                 ),
               ),
             ),
+          if (controller.state is Loaded) _RefreshButton(controller),
           IconButton(
             tooltip: 'Aircraft list',
             icon: const Icon(Icons.list),
@@ -120,6 +134,33 @@ class MapScreen extends StatelessWidget {
           ],
         ),
       },
+    );
+  }
+}
+
+/// Refresh button that turns into a small spinner while a refresh runs.
+/// The map and its markers stay visible the whole time.
+class _RefreshButton extends StatelessWidget {
+  const _RefreshButton(this.controller);
+
+  final AircraftController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    if (controller.isRefreshing) {
+      // Same 48x48 footprint as an IconButton, so the app bar doesn't jump.
+      return const SizedBox.square(
+        dimension: 48,
+        child: Padding(
+          padding: EdgeInsets.all(14),
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: 'Refresh',
+      icon: const Icon(Icons.refresh),
+      onPressed: () => refreshWithFeedback(context, manual: true),
     );
   }
 }
