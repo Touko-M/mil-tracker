@@ -199,7 +199,7 @@ class _AircraftTile extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => DetailScreen(aircraft: aircraft),
+          builder: (_) => DetailScreen(hex: aircraft.hex),
         ),
       ),
     );

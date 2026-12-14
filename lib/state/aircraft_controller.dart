@@ -98,6 +98,15 @@ class AircraftController extends ChangeNotifier {
     Loading() || LoadFailed() => const [],
   };
 
+  /// The aircraft with this [hex], ignoring filters, or null if it is not in
+  /// the current data (e.g. it stopped broadcasting).
+  Aircraft? findByHex(String hex) {
+    for (final aircraft in allAircraft) {
+      if (aircraft.hex == hex) return aircraft;
+    }
+    return null;
+  }
+
   /// The aircraft that pass the current search and filters.
   /// Both the map and the list use this, so they always agree.
   ///

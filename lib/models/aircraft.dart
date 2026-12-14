@@ -2,6 +2,33 @@ import 'dart:convert';
 
 import '../data/aircraft_types.dart';
 
+/// How the aircraft's position was obtained, from the API's `type` and
+/// `mlat` fields. [label] is shown on the detail screen.
+enum PositionSource {
+  adsb('ADS-B'),
+  mlat('MLAT (calculated by receivers)'),
+  relayed('Relayed (TIS-B / ADS-R)'),
+  none('No position (Mode S only)'),
+  unknown('Unknown');
+
+  const PositionSource(this.label);
+
+  final String label;
+}
+
+/// The API's `lastPosition`: where an aircraft that no longer sends its
+/// position was last located.
+///
+/// A *named record* type: like a tiny immutable class with named fields but
+/// no class declaration. `typedef` just gives the record type a name.
+typedef LastPosition = ({
+  double latitude,
+  double longitude,
+
+  /// Seconds before the response that this position was received.
+  double? seenSeconds,
+});
+
 /// One aircraft from an ADSBExchange v2-compatible response (adsb.lol uses
 /// the same format). Only [hex] is guaranteed; everything else may be missing
 /// because aircraft broadcast different subsets of data.
@@ -21,6 +48,9 @@ class Aircraft {
     this.trackDeg,
     this.squawk,
     this.seenSeconds,
+    this.sourceType,
+    this.mlatFields = const [],
+    this.lastPosition,
   });
 
   /// 24-bit ICAO transponder address as hex, e.g. "ae1234". Unique per airframe.
@@ -55,6 +85,17 @@ class Aircraft {
   /// `seen`: seconds since the last message from this aircraft.
   final double? seenSeconds;
 
+  /// `type`: how the data was received, e.g. "adsb_icao", "mlat", "mode_s".
+  final String? sourceType;
+
+  /// `mlat`: names of the fields that were calculated by multilateration,
+  /// e.g. ["lat", "lon", "gs"]. Usually empty.
+  final List<String> mlatFields;
+
+  /// `lastPosition`: only present for aircraft that have stopped sending a
+  /// position. Shown on the detail screen, never drawn on the map.
+  final LastPosition? lastPosition;
+
   /// Parses one entry of the `ac` array.
   ///
   /// Uses type checks (`is num`) instead of casts (`as num`) so that an
@@ -82,6 +123,13 @@ class Aircraft {
       trackDeg: _toDouble(json['track']),
       squawk: _cleanString(json['squawk']),
       seenSeconds: _toDouble(json['seen']),
+      sourceType: _cleanString(json['type']),
+      mlatFields: [
+        if (json['mlat'] case final List<dynamic> fields)
+          for (final field in fields)
+            if (field is String) field,
+      ],
+      lastPosition: _parseLastPosition(json['lastPosition']),
     );
   }
 
@@ -91,6 +139,22 @@ class Aircraft {
   /// What to show as the aircraft's name: callsign, or the hex code if the
   /// aircraft is not broadcasting a callsign.
   String get displayName => callsign ?? hex.toUpperCase();
+
+  /// Where the current position comes from. Rules agreed for this app:
+  /// no lat/lon -> none; MLAT if `type` says so or `lat` was calculated by
+  /// MLAT; `adsb_*` -> ADS-B; `tisb_*` / `adsr_*` -> relayed.
+  PositionSource get positionSource {
+    final type = sourceType ?? '';
+    if (!hasPosition) return PositionSource.none;
+    if (type == 'mlat' || mlatFields.contains('lat')) {
+      return PositionSource.mlat;
+    }
+    if (type.startsWith('adsb_')) return PositionSource.adsb;
+    if (type.startsWith('tisb_') || type.startsWith('adsr_')) {
+      return PositionSource.relayed;
+    }
+    return PositionSource.unknown;
+  }
 
   AircraftCategory get category =>
       lookupAircraftType(typeCode)?.category ?? AircraftCategory.other;
@@ -123,6 +187,18 @@ List<Aircraft> parseAircraftResponse(String body) {
     }
   }
   return result;
+}
+
+LastPosition? _parseLastPosition(Object? json) {
+  if (json is! Map<String, dynamic>) return null;
+  final lat = _toDouble(json['lat']);
+  final lon = _toDouble(json['lon']);
+  if (lat == null || lon == null) return null;
+  return (
+    latitude: lat,
+    longitude: lon,
+    seenSeconds: _toDouble(json['seen_pos']),
+  );
 }
 
 double? _toDouble(Object? value) => value is num ? value.toDouble() : null;

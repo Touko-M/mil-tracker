@@ -9,26 +9,55 @@ import '../widgets/category_chip.dart';
 
 /// Everything known about one aircraft, plus the follow (star) button.
 ///
-/// Receives the [Aircraft] object directly. That is fine while data is
-/// static; with auto-refresh (later phases) it would be better to pass the
-/// hex and look the aircraft up from the controller so values stay current.
-class DetailScreen extends StatelessWidget {
-  const DetailScreen({super.key, required this.aircraft});
+/// Takes only the [hex] and looks the aircraft up in the controller on every
+/// build, so the values update with each refresh while the screen is open.
+///
+/// Stateful because it remembers the last version of the aircraft it saw:
+/// if the aircraft disappears from the data (stopped broadcasting, or flew
+/// out of receiver coverage) the screen keeps showing those last known
+/// values with a "No longer visible" notice instead of crashing or closing.
+class DetailScreen extends StatefulWidget {
+  const DetailScreen({super.key, required this.hex});
 
-  final Aircraft aircraft;
+  final String hex;
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  Aircraft? _lastKnown;
+
+  /// When the data containing [_lastKnown] arrived.
+  DateTime? _lastKnownAt;
 
   @override
   Widget build(BuildContext context) {
-    // `select` rebuilds only when this one bool changes, not on every
-    // notifyListeners (e.g. someone typing in the list's search field).
+    // `select` rebuilds only when the selected value changes. A record of
+    // two values compares field by field, so this rebuilds after every
+    // refresh (new Aircraft object, new time) but not when, say, someone
+    // types in the list's search field.
+    final (current, updatedAt) = context
+        .select<AircraftController, (Aircraft?, DateTime?)>(
+          (c) => (c.findByHex(widget.hex), c.lastUpdated),
+        );
     final followed = context.select<AircraftController, bool>(
-      (c) => c.isFollowed(aircraft.hex),
+      (c) => c.isFollowed(widget.hex),
     );
-    final textTheme = Theme.of(context).textTheme;
+
+    // Remember the latest version we have seen. Assigning fields here
+    // without setState is fine: we are already building, and nothing else
+    // needs to be told.
+    if (current != null) {
+      _lastKnown = current;
+      _lastKnownAt = updatedAt;
+    }
+    final aircraft = _lastKnown;
+    final lastKnownAt = _lastKnownAt;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(aircraft.displayName),
+        title: Text(aircraft?.displayName ?? widget.hex.toUpperCase()),
         actions: [
           IconButton(
             tooltip: followed ? 'Stop following' : 'Follow',
@@ -37,39 +66,107 @@ class DetailScreen extends StatelessWidget {
               color: followed ? Colors.amber : null,
             ),
             onPressed: () =>
-                context.read<AircraftController>().toggleFollow(aircraft.hex),
+                context.read<AircraftController>().toggleFollow(widget.hex),
           ),
         ],
       ),
-      body: ListView(
-        children: [
-          AircraftImage(aircraft: aircraft),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(aircraft.displayName, style: textTheme.headlineMedium),
-                const SizedBox(height: 4),
-                Text(aircraft.typeName, style: textTheme.titleMedium),
-                const SizedBox(height: 12),
-                CategoryBadge(category: aircraft.category),
-                const SizedBox(height: 24),
-                _DataGrid(
-                  items: [
-                    ('Altitude', formatAltitude(aircraft)),
-                    ('Speed', formatSpeed(aircraft.groundSpeedKt)),
-                    ('Track', formatTrack(aircraft.trackDeg)),
-                    ('Squawk', orMissing(aircraft.squawk)),
-                    ('Registration', orMissing(aircraft.registration)),
-                    ('Hex', aircraft.hex.toUpperCase()),
-                    ('Last seen', formatSeen(aircraft.seenSeconds)),
-                  ],
-                ),
-              ],
+      body: aircraft == null || lastKnownAt == null
+          // Only reachable if the screen is opened for a hex that was never
+          // in the data; navigation in this app always passes a visible one.
+          ? const Center(child: Text('This aircraft is not in the data.'))
+          : _buildDetails(
+              context,
+              aircraft,
+              // How old the shown values are, in addition to `seen`.
+              dataAge: DateTime.now().difference(lastKnownAt),
+              visible: current != null,
             ),
+    );
+  }
+
+  Widget _buildDetails(
+    BuildContext context,
+    Aircraft aircraft, {
+    required Duration dataAge,
+    required bool visible,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final lastPosition = aircraft.lastPosition;
+    // `seen` counts from when the data was fetched; add the data's own age
+    // so the value stays right after the aircraft has disappeared.
+    final lastSeenAgo = dataAge + _seconds(aircraft.seenSeconds);
+
+    return ListView(
+      children: [
+        if (!visible) _NoLongerVisibleBanner(lastSeenAgo: lastSeenAgo),
+        AircraftImage(aircraft: aircraft),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(aircraft.displayName, style: textTheme.headlineMedium),
+              const SizedBox(height: 4),
+              Text(aircraft.typeName, style: textTheme.titleMedium),
+              const SizedBox(height: 12),
+              CategoryBadge(category: aircraft.category),
+              const SizedBox(height: 24),
+              _DataGrid(
+                items: [
+                  ('Altitude', formatAltitude(aircraft)),
+                  ('Speed', formatSpeed(aircraft.groundSpeedKt)),
+                  ('Track', formatTrack(aircraft.trackDeg)),
+                  ('Squawk', orMissing(aircraft.squawk)),
+                  ('Registration', orMissing(aircraft.registration)),
+                  ('Hex', aircraft.hex.toUpperCase()),
+                  ('Last seen', formatAgo(lastSeenAgo)),
+                  ('Position source', aircraft.positionSource.label),
+                  if (lastPosition != null)
+                    (
+                      'Last known position',
+                      '${formatLatLon(lastPosition.latitude, lastPosition.longitude)}'
+                          ', ${formatAgo(dataAge + _seconds(lastPosition.seenSeconds))}',
+                    ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+Duration _seconds(double? seconds) =>
+    Duration(milliseconds: ((seconds ?? 0) * 1000).round());
+
+/// Shown at the top when the aircraft is missing from the latest data.
+class _NoLongerVisibleBanner extends StatelessWidget {
+  const _NoLongerVisibleBanner({required this.lastSeenAgo});
+
+  final Duration lastSeenAgo;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: colors.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          spacing: 12,
+          children: [
+            Icon(Icons.visibility_off, color: colors.onErrorContainer),
+            Expanded(
+              child: Text(
+                'No longer visible – last seen ${formatAgo(lastSeenAgo)}.\n'
+                'It may have stopped broadcasting or left receiver coverage. '
+                'Showing the last known values.',
+                style: TextStyle(color: colors.onErrorContainer),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -110,6 +110,52 @@ void main() {
     });
   });
 
+  group('positionSource', () {
+    PositionSource source(Map<String, dynamic> extra) =>
+        Aircraft.fromJson({'hex': 'ae1', 'lat': 50.0, 'lon': 20.0, ...extra})
+            .positionSource;
+
+    test('follows the agreed rules', () {
+      expect(source({'type': 'adsb_icao'}), PositionSource.adsb);
+      expect(source({'type': 'adsb_icao_nt'}), PositionSource.adsb);
+      expect(source({'type': 'mlat'}), PositionSource.mlat);
+      expect(
+        source({
+          'type': 'adsb_icao',
+          'mlat': ['gs', 'lat', 'lon'],
+        }),
+        PositionSource.mlat,
+      );
+      expect(source({'type': 'tisb_icao'}), PositionSource.relayed);
+      expect(source({'type': 'adsr_icao'}), PositionSource.relayed);
+      expect(source({'type': 'something_new'}), PositionSource.unknown);
+      expect(source({}), PositionSource.unknown);
+    });
+
+    test('no lat/lon means no position, whatever the type says', () {
+      final a = Aircraft.fromJson({'hex': 'ae1', 'type': 'adsb_icao_nt'});
+      expect(a.positionSource, PositionSource.none);
+    });
+  });
+
+  test('parses lastPosition and ignores a broken one', () {
+    final a = Aircraft.fromJson({
+      'hex': 'adfebd',
+      'type': 'mode_s',
+      'lastPosition': {'lat': 46.5, 'lon': 20.75, 'nic': 0, 'seen_pos': 143.9},
+    });
+    expect(a.hasPosition, isFalse); // never drawn on the map
+    expect(a.lastPosition?.latitude, 46.5);
+    expect(a.lastPosition?.longitude, 20.75);
+    expect(a.lastPosition?.seenSeconds, 143.9);
+
+    final broken = Aircraft.fromJson({
+      'hex': 'ae1',
+      'lastPosition': {'lat': 'x'},
+    });
+    expect(broken.lastPosition, isNull);
+  });
+
   group('parseAircraftResponse', () {
     test('parses the ac array and skips entries without hex', () {
       const body =

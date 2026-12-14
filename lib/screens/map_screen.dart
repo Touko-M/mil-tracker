@@ -23,7 +23,7 @@ class MapScreen extends StatelessWidget {
   void _openDetails(BuildContext context, Aircraft aircraft) {
     Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => DetailScreen(aircraft: aircraft)),
+      MaterialPageRoute<void>(builder: (_) => DetailScreen(hex: aircraft.hex)),
     );
   }
 

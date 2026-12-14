@@ -35,6 +35,10 @@ String formatSeen(double? seconds) {
 String formatAgo(Duration age) =>
     formatSeen(age.isNegative ? 0 : age.inSeconds.toDouble());
 
+/// "54.910, 13.370" (3 decimals is about 100 m – plenty for a phone screen).
+String formatLatLon(double latitude, double longitude) =>
+    '${latitude.toStringAsFixed(3)}, ${longitude.toStringAsFixed(3)}';
+
 String orMissing(String? value) => value ?? missingValue;
 
 /// 24000 -> "24,000". Written by hand to avoid adding the intl package
