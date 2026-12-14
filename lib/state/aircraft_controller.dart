@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/aircraft_repository.dart';
 import '../data/aircraft_types.dart';
+import '../data/api_exception.dart';
 import '../models/aircraft.dart';
 
 /// The three states a load can be in.
@@ -93,9 +94,14 @@ class AircraftController extends ChangeNotifier {
     try {
       final aircraft = await _repository.fetchMilitaryAircraft();
       _state = Loaded(aircraft);
+    } on ApiException catch (e) {
+      // Already a user-friendly message from the repository.
+      _state = LoadFailed(e.message);
     } catch (e) {
-      // Catch everything: a failed load must show the error view, not crash.
-      _state = LoadFailed('Could not load aircraft: $e');
+      // Anything else is a bug, but a failed load must still show the error
+      // view, not crash.
+      debugPrint('Unexpected load error: $e');
+      _state = const LoadFailed('Something went wrong while loading aircraft.');
     }
     notifyListeners();
   }

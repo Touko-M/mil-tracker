@@ -1,7 +1,8 @@
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import 'data/mock_aircraft_repository.dart';
+import 'data/adsb_lol_aircraft_repository.dart';
 import 'screens/map_screen.dart';
 import 'state/aircraft_controller.dart';
 
@@ -18,9 +19,11 @@ class MilTrackerApp extends StatelessWidget {
     // to every screen below it (including pushed routes, because it sits
     // above MaterialApp's Navigator) and disposes it when the app closes.
     return ChangeNotifierProvider(
-      // Phase 2: replace MockAircraftRepository with the real API repository.
-      // This is the only line that needs to change.
-      create: (_) => AircraftController(const MockAircraftRepository())..load(),
+      // Real API. Tests still use MockAircraftRepository instead; swapping
+      // the repository is the only change needed. One http.Client is shared
+      // for the app's lifetime so connections can be reused.
+      create: (_) =>
+          AircraftController(AdsbLolAircraftRepository(http.Client()))..load(),
       child: MaterialApp(
         title: 'Mil Tracker',
         theme: ThemeData(
