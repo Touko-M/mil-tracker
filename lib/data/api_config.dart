@@ -9,4 +9,9 @@ library;
 const String userAgent = 'MilTracker/1.0 (+https://github.com/Touko-M)';
 
 /// How long to wait for a response before giving up.
-const Duration requestTimeout = Duration(seconds: 10);
+///
+/// 20 s, not 10 s: measured on 2026-12-14, adsb.lol usually answers in
+/// 0.3 s but now and then takes 8-16 s before sending anything. With 10 s
+/// those requests timed out and refreshes failed every few minutes. A long
+/// wait is harmless during a refresh because the old data stays visible.
+const Duration requestTimeout = Duration(seconds: 20);
