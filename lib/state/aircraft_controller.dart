@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/aircraft_repository.dart';
 import '../data/aircraft_types.dart';
 import '../data/api_exception.dart';
+import '../data/followed_storage.dart';
 import '../models/aircraft.dart';
 
 /// The three states a load can be in.
@@ -38,10 +41,19 @@ final class LoadFailed extends LoadState {
 class AircraftController extends ChangeNotifier {
   /// [clock] returns the current time. Tests pass a fake clock so they can
   /// "wait" 10 seconds without actually waiting.
-  AircraftController(this._repository, {DateTime Function()? clock})
-    : _now = clock ?? DateTime.now;
+  ///
+  /// `followedStorage` keeps followed aircraft between launches. Null means
+  /// "don't persist", which most tests use. (`this._followedStorage` in the
+  /// braces is a newer Dart feature: callers still write the name without
+  /// the underscore, `followedStorage: ...`.)
+  AircraftController(
+    this._repository, {
+    DateTime Function()? clock,
+    this._followedStorage,
+  }) : _now = clock ?? DateTime.now;
 
   final AircraftRepository _repository;
+  final FollowedStorage? _followedStorage;
   final DateTime Function() _now;
 
   /// A manual refresh (button, pull-to-refresh) sooner than this after the
@@ -229,11 +241,39 @@ class AircraftController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Loads the followed aircraft saved by the previous app session. Called
+  /// once at startup, next to [load].
+  Future<void> restoreFollowed() async {
+    final storage = _followedStorage;
+    if (storage == null) return;
+    try {
+      // addAll (not replace): keeps anything followed in the split second
+      // before loading finished.
+      _followedHexes.addAll(await storage.load());
+      notifyListeners();
+    } catch (e) {
+      // Unreadable storage must not stop the app; start with none followed.
+      debugPrint('Could not load followed aircraft: $e');
+    }
+  }
+
   void toggleFollow(String hex) {
     if (!_followedHexes.remove(hex)) {
       _followedHexes.add(hex);
     }
     notifyListeners();
+    // Save in the background: the star changes immediately and doesn't
+    // wait for the disk. `unawaited` says that not waiting is deliberate.
+    unawaited(_saveFollowed());
+  }
+
+  Future<void> _saveFollowed() async {
+    try {
+      // A copy, so later toggles can't change the set while it is saved.
+      await _followedStorage?.save(Set.of(_followedHexes));
+    } catch (e) {
+      debugPrint('Could not save followed aircraft: $e');
+    }
   }
 
   void clearFilters() {

@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mil_tracker/data/aircraft_repository.dart';
 import 'package:mil_tracker/data/aircraft_types.dart';
 import 'package:mil_tracker/data/api_exception.dart';
+import 'package:mil_tracker/data/followed_storage.dart';
 import 'package:mil_tracker/data/mock_aircraft_repository.dart';
 import 'package:mil_tracker/models/aircraft.dart';
 import 'package:mil_tracker/state/aircraft_controller.dart';
@@ -66,6 +68,7 @@ void main() {
   });
 
   group('refresh', refreshTests);
+  group('followed aircraft are persisted', followedTests);
 }
 
 /// A repository whose next answer each test decides, and which counts calls.
@@ -176,5 +179,62 @@ void refreshTests() {
     await failing.load();
     expect(await failing.refresh(manual: true), isNull);
     expect(failing.state, isA<LoadFailed>());
+  });
+}
+
+void followedTests() {
+  AircraftController newController() => AircraftController(
+    const MockAircraftRepository(delay: Duration.zero),
+    followedStorage: const SharedPrefsFollowedStorage(),
+  );
+
+  test('restoreFollowed loads the saved set', () async {
+    // Pretend a previous session saved two aircraft.
+    SharedPreferences.setMockInitialValues({
+      'followed_hexes': ['ae01c3', '4b1a07'],
+    });
+    final controller = newController();
+
+    await controller.restoreFollowed();
+    await controller.load();
+
+    expect(controller.isFollowed('ae01c3'), isTrue);
+    expect(controller.isFollowed('4b1a07'), isTrue);
+    expect(controller.isFollowed('ae07a1'), isFalse);
+    // The "Following" filter works with the restored set.
+    controller.setFollowingOnly(true);
+    expect(controller.filteredAircraft.map((a) => a.hex).toSet(), {
+      'ae01c3',
+      '4b1a07',
+    });
+  });
+
+  test(
+    'toggleFollow saves; a new controller (= app restart) reads it back',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final first = newController();
+      await first.restoreFollowed();
+
+      first.toggleFollow('ae01c3');
+      first.toggleFollow('ae09b4');
+      first.toggleFollow('ae01c3'); // unfollow again
+      await pumpEventQueue(); // let the background saves finish
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('followed_hexes'), ['ae09b4']);
+
+      final afterRestart = newController();
+      await afterRestart.restoreFollowed();
+      expect(afterRestart.isFollowed('ae09b4'), isTrue);
+      expect(afterRestart.isFollowed('ae01c3'), isFalse);
+    },
+  );
+
+  test('no saved data -> nothing followed, no crash', () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = newController();
+    await controller.restoreFollowed();
+    expect(controller.isFollowed('ae01c3'), isFalse);
   });
 }

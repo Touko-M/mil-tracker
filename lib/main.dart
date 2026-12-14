@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'data/adsb_lol_aircraft_repository.dart';
+import 'data/followed_storage.dart';
 import 'data/photo_repository.dart';
 import 'screens/map_screen.dart';
 import 'state/aircraft_controller.dart';
@@ -34,8 +35,15 @@ class MilTrackerApp extends StatelessWidget {
         // ChangeNotifierProvider creates the controller once and disposes
         // it when the app closes.
         ChangeNotifierProvider(
+          // Restore the followed set and fetch aircraft at the same time;
+          // neither waits for the other.
           create: (_) =>
-              AircraftController(AdsbLolAircraftRepository(httpClient))..load(),
+              AircraftController(
+                  AdsbLolAircraftRepository(httpClient),
+                  followedStorage: const SharedPrefsFollowedStorage(),
+                )
+                ..restoreFollowed()
+                ..load(),
         ),
       ],
       child: MaterialApp(
