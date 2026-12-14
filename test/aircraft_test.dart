@@ -166,12 +166,38 @@ void main() {
     ); // lookup ignores case
   });
 
+  test('new categories and the reassigned types', () {
+    AircraftCategory cat(String t) =>
+        Aircraft.fromJson({'hex': 'ae1', 't': t}).category;
+    expect(cat('TEX2'), AircraftCategory.trainer);
+    expect(cat('HAWK'), AircraftCategory.trainer);
+    expect(cat('H60'), AircraftCategory.helicopter);
+    expect(cat('H47'), AircraftCategory.helicopter);
+    expect(cat('BE20'), AircraftCategory.transport);
+    expect(cat('A332'), AircraftCategory.transport);
+    expect(cat('B762'), AircraftCategory.tanker);
+  });
+
   group('parseAircraftResponse', () {
     test('parses the ac array and skips entries without hex', () {
       const body =
           '{"ac": [{"hex": "ae1"}, {"flight": "NOHEX"}, {"hex": "ae2"}], "now": 1}';
       final list = parseAircraftResponse(body);
       expect(list.map((a) => a.hex), ['ae1', 'ae2']);
+    });
+
+    test('skips ground/test transmitters (type TWR)', () {
+      // Shapes copied from real TWR entries.
+      const body = '''
+        {"ac": [
+          {"hex": "adf965", "type": "tisb_icao", "t": "TWR", "r": "TWR",
+           "flight": "PHXT02  ", "alt_baro": -1000, "gs": 0.7,
+           "lat": 33.246, "lon": -112.606},
+          {"hex": "400008", "type": "adsb_icao_nt", "t": "TWR", "r": "TWR",
+           "flight": "TEST1234"},
+          {"hex": "43c6d2", "t": "EUFI"}
+        ]}''';
+      expect(parseAircraftResponse(body).map((a) => a.hex), ['43c6d2']);
     });
 
     test('returns an empty list when ac is missing', () {

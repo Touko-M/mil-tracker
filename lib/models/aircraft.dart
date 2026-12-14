@@ -180,6 +180,7 @@ List<Aircraft> parseAircraftResponse(String body) {
   final result = <Aircraft>[];
   for (final entry in list) {
     if (entry is! Map<String, dynamic>) continue;
+    if (isGroundTransmitter(entry)) continue;
     try {
       result.add(Aircraft.fromJson(entry));
     } on FormatException {
@@ -200,6 +201,17 @@ LastPosition? _parseLastPosition(Object? json) {
     seenSeconds: _toDouble(json['seen_pos']),
   );
 }
+
+/// True for entries that are not aircraft: fixed ground and test
+/// transmitters that the adsb.lol database marks with type "TWR".
+///
+/// Seen in the live data (2026-12-14): every TWR entry also had the
+/// registration "TWR", callsigns like "TEST1234", "PHXT01" or "GAFTT07",
+/// and either no position, a ground speed under 1 kt at -1000 ft, or a test
+/// squawk (7777) at an impossible 62,700 ft. Checking the type code alone is
+/// enough and easy to explain; the other signs only confirmed it.
+bool isGroundTransmitter(Map<String, dynamic> json) =>
+    json['t'] is String && (json['t'] as String).trim().toUpperCase() == 'TWR';
 
 double? _toDouble(Object? value) => value is num ? value.toDouble() : null;
 

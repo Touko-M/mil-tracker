@@ -14,6 +14,8 @@ extension CategoryStyle on AircraftCategory {
     AircraftCategory.tanker => Colors.orange.shade800,
     AircraftCategory.reconnaissance => Colors.purple.shade600,
     AircraftCategory.maritimePatrol => Colors.teal.shade600,
+    AircraftCategory.trainer => Colors.green.shade700,
+    AircraftCategory.helicopter => Colors.brown.shade500,
     AircraftCategory.other => Colors.blueGrey.shade500,
   };
 
@@ -24,6 +26,9 @@ extension CategoryStyle on AircraftCategory {
     AircraftCategory.tanker => Icons.local_gas_station,
     AircraftCategory.reconnaissance => Icons.radar,
     AircraftCategory.maritimePatrol => Icons.anchor,
+    AircraftCategory.trainer => Icons.school,
+    // No helicopter icon in Material Icons; the pinwheel looks like a rotor.
+    AircraftCategory.helicopter => Icons.toys,
     AircraftCategory.other => Icons.flight,
   };
 }
