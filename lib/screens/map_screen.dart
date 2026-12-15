@@ -66,6 +66,9 @@ class _MapScreenState extends State<MapScreen> {
           action: action,
           // Longer than the default 4 s when there's a button to press.
           duration: Duration(seconds: action == null ? 4 : 8),
+          // A SnackBar with an action otherwise stays until dismissed,
+          // covering the attribution and the button.
+          persist: false,
         ),
       );
 

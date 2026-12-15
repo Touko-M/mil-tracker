@@ -135,6 +135,24 @@ void main() {
       expect(location.openedAppSettings, isTrue);
     });
 
+    testWidgets('the message with a button goes away by itself', (
+      tester,
+    ) async {
+      await pumpMap(
+        tester,
+        sample,
+        location: FakeLocationService(const LocationDeniedForever()),
+      );
+      await tester.tap(find.byTooltip('Centre on me'));
+      await tester.pump(); // the fake answers
+      await tester.pump(const Duration(seconds: 1)); // slides in
+      expect(find.text('Open settings'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pump(const Duration(seconds: 1)); // slides out
+      expect(find.text('Open settings'), findsNothing);
+    });
+
     testWidgets('found: shows the user dot', (tester) async {
       await pumpMap(
         tester,
