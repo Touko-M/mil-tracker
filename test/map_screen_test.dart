@@ -67,6 +67,15 @@ void main() {
     expect(find.byType(AircraftMarker), findsWidgets);
   });
 
+  testWidgets('app bar shows the app name and the data age', (tester) async {
+    await pumpMap(tester, const MockAircraftRepository(delay: Duration.zero));
+    expect(find.text('Mil Tracker'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^Military aircraft · Updated \d+ s ago$')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('active filters can be cleared from the count chip', (
     tester,
   ) async {

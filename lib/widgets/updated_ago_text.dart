@@ -9,9 +9,17 @@ import '../formatting.dart';
 /// Has its own one-second timer so that only this small Text rebuilds every
 /// second, not the whole screen (and certainly not the map).
 class UpdatedAgoText extends StatefulWidget {
-  const UpdatedAgoText({super.key, required this.updatedAt, this.style});
+  const UpdatedAgoText({
+    super.key,
+    required this.updatedAt,
+    this.prefix = '',
+    this.style,
+  });
 
   final DateTime updatedAt;
+
+  /// Put in front of "Updated ...", e.g. "Military aircraft · ".
+  final String prefix;
   final TextStyle? style;
 
   @override
@@ -41,6 +49,9 @@ class _UpdatedAgoTextState extends State<UpdatedAgoText> {
   @override
   Widget build(BuildContext context) {
     final age = DateTime.now().difference(widget.updatedAt);
-    return Text('Updated ${formatAgo(age)}', style: widget.style);
+    return Text(
+      '${widget.prefix}Updated ${formatAgo(age)}',
+      style: widget.style,
+    );
   }
 }

@@ -136,12 +136,22 @@ class _MapScreenState extends State<MapScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Military aircraft'),
-            if (updatedAt != null)
-              UpdatedAgoText(
-                updatedAt: updatedAt,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+            const Text('Mil Tracker'),
+            // Shrinks a little on narrow phones instead of cutting off the
+            // end, which is the part that changes.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: updatedAt == null
+                  ? Text(
+                      'Military aircraft',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  : UpdatedAgoText(
+                      prefix: 'Military aircraft · ',
+                      updatedAt: updatedAt,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+            ),
           ],
         ),
         actions: [
