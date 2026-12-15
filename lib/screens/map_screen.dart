@@ -144,19 +144,6 @@ class _MapScreenState extends State<MapScreen> {
           ],
         ),
         actions: [
-          if (controller.state is Loaded)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Chip(
-                avatar: const Icon(Icons.flight, size: 18),
-                // "3 / 9" when filters hide some aircraft, otherwise "9".
-                label: Text(
-                  controller.hasActiveFilters
-                      ? '${onMap.length} / $total'
-                      : '$total',
-                ),
-              ),
-            ),
           if (controller.state is Loaded) _RefreshButton(controller),
           IconButton(
             tooltip: 'Aircraft list',
@@ -177,6 +164,16 @@ class _MapScreenState extends State<MapScreen> {
         Loaded() => Stack(
           children: [
             _buildMap(context, controller, markerOrder),
+            Positioned(
+              left: 12,
+              top: 4,
+              child: _CountChip(
+                shown: onMap.length,
+                total: total,
+                filtersActive: controller.hasActiveFilters,
+                onClearFilters: controller.clearFilters,
+              ),
+            ),
             // Above the attribution in the bottom-right corner.
             Positioned(
               right: 16,
@@ -291,6 +288,38 @@ class _MapScreenState extends State<MapScreen> {
       ),
     ],
   );
+}
+
+/// How many aircraft the map shows. With filters on it is highlighted, says
+/// e.g. "3 / 9" and gets an "x" that clears them, so a nearly empty map
+/// explains itself and the user doesn't have to go to the list to undo it.
+class _CountChip extends StatelessWidget {
+  const _CountChip({
+    required this.shown,
+    required this.total,
+    required this.filtersActive,
+    required this.onClearFilters,
+  });
+
+  final int shown;
+  final int total;
+  final bool filtersActive;
+  final VoidCallback onClearFilters;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Chip(
+      elevation: 2,
+      backgroundColor: filtersActive ? colors.primaryContainer : colors.surface,
+      avatar: Icon(filtersActive ? Icons.filter_alt : Icons.flight, size: 18),
+      label: Text(filtersActive ? '$shown / $total' : '$total'),
+      deleteIcon: const Icon(Icons.close, size: 18),
+      deleteButtonTooltipMessage: 'Clear filters',
+      // Null hides the "x".
+      onDeleted: filtersActive ? onClearFilters : null,
+    );
+  }
 }
 
 /// Card in the middle of the map when there are no markers to show.

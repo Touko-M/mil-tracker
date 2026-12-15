@@ -67,6 +67,27 @@ void main() {
     expect(find.byType(AircraftMarker), findsWidgets);
   });
 
+  testWidgets('active filters can be cleared from the count chip', (
+    tester,
+  ) async {
+    final controller = await pumpMap(
+      tester,
+      const MockAircraftRepository(delay: Duration.zero),
+    );
+    final total = controller.allAircraft.where((a) => a.hasPosition).length;
+    expect(find.text('$total'), findsOneWidget);
+    expect(find.byTooltip('Clear filters'), findsNothing);
+
+    controller.setSearchQuery('RCH431');
+    await tester.pump();
+    expect(find.text('1 / $total'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear filters'));
+    await tester.pump();
+    expect(controller.hasActiveFilters, isFalse);
+    expect(find.text('$total'), findsOneWidget);
+  });
+
   testWidgets('no positions at all: overlay without a button', (tester) async {
     await pumpMap(tester, _NoPositionsRepository());
     expect(find.textContaining('sending a position'), findsOneWidget);
