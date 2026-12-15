@@ -8,6 +8,7 @@ import 'package:mil_tracker/models/aircraft.dart';
 import 'package:mil_tracker/screens/map_screen.dart';
 import 'package:mil_tracker/state/aircraft_controller.dart';
 import 'package:mil_tracker/widgets/aircraft_marker.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import 'fakes.dart';
@@ -74,6 +75,30 @@ void main() {
       find.textContaining(RegExp(r'^Military aircraft · Updated \d+ s ago$')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('About shows the real version, the sources and licenses', (
+    tester,
+  ) async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Mil Tracker',
+      packageName: 'fi.tamk.mil_tracker',
+      version: '9.8.7',
+      buildNumber: '6',
+      buildSignature: '',
+    );
+    await pumpMap(tester, const MockAircraftRepository(delay: Duration.zero));
+    await tester.tap(find.byTooltip('About'));
+    await tester.pump(); // the version arrives
+    await tester.pump(const Duration(seconds: 1)); // the dialog opens
+
+    expect(find.text('Version 9.8.7 (6)'), findsOneWidget);
+    expect(find.textContaining('This is not radar'), findsOneWidget);
+    expect(find.text('adsb.lol'), findsOneWidget);
+    expect(find.text('Planespotters.net'), findsOneWidget);
+    expect(find.text('OpenStreetMap contributors'), findsOneWidget);
+    expect(find.text('Student project, TAMK 2026'), findsOneWidget);
+    expect(find.text('View licenses'), findsOneWidget);
   });
 
   testWidgets('active filters can be cleared from the count chip', (

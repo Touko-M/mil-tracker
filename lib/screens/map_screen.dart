@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../data/location_service.dart';
 import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
+import '../widgets/about_app.dart';
 import '../widgets/aircraft_marker.dart';
 import '../widgets/empty_filter_message.dart';
 import '../widgets/error_retry_view.dart';
@@ -163,6 +164,11 @@ class _MapScreenState extends State<MapScreen> {
               context,
               MaterialPageRoute<void>(builder: (_) => const ListScreen()),
             ),
+          ),
+          IconButton(
+            tooltip: 'About',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => showAboutApp(context),
           ),
         ],
       ),
