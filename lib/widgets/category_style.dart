@@ -27,8 +27,9 @@ extension CategoryStyle on AircraftCategory {
     AircraftCategory.reconnaissance => Icons.radar,
     AircraftCategory.maritimePatrol => Icons.anchor,
     AircraftCategory.trainer => Icons.school,
-    // No helicopter icon in Material Icons; the pinwheel looks like a rotor.
-    AircraftCategory.helicopter => Icons.toys,
+    // No helicopter icon in Material Icons; this one resembles a turning
+    // rotor seen from above. (Icons.toys, used before, is a toy car.)
+    AircraftCategory.helicopter => Icons.cyclone,
     AircraftCategory.other => Icons.flight,
   };
 }
