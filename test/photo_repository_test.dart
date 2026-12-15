@@ -64,6 +64,46 @@ void main() {
     expect(requests, ['hex/43c6d2', 'reg/ZK381']);
   });
 
+  group('reused hex: the photo found by hex is another aircraft', () {
+    // Real case (2026-12-15): hex 3b7b4a is now F-ZBQK.
+    const oldAircraft = '''
+{"photos":[{"thumbnail_large":{"src":"https://example.com/old.jpg"},
+  "link":"https://www.planespotters.net/photo/981094/f-zbel-douane-francaise-french-customs-service-aerospatiale-as355f-ecureuil-2?utm_source=api",
+  "photographer":"Someone"}]}
+''';
+
+    test('the photo found by registration is used instead', () async {
+      final repo = repoWith(
+        (lookup) async => http.Response(
+          lookup.startsWith('hex/') ? oldAircraft : _photoJson,
+          200,
+        ),
+      );
+      final photo = await repo.findPhoto(hex: '3b7b4a', registration: 'F-ZBQK');
+      expect(photo?.photographer, 'Noa Gwilym');
+      expect(requests, ['hex/3b7b4a', 'reg/F-ZBQK']);
+    });
+
+    test('no photo by registration -> none, not the wrong one', () async {
+      final repo = repoWith(
+        (lookup) async => http.Response(
+          lookup.startsWith('hex/') ? oldAircraft : _noPhotoJson,
+          200,
+        ),
+      );
+      expect(
+        await repo.findPhoto(hex: '3b7b4a', registration: 'F-ZBQK'),
+        isNull,
+      );
+    });
+  });
+
+  test('a registration written with other dashes still matches', () async {
+    final repo = repoWith((_) async => http.Response(_photoJson, 200));
+    await repo.findPhoto(hex: '43c6d2', registration: 'ZK-381');
+    expect(requests, ['hex/43c6d2']);
+  });
+
   test('both miss -> null', () async {
     final repo = repoWith((_) async => http.Response(_noPhotoJson, 200));
     expect(await repo.findPhoto(hex: 'ae1f3b', registration: 'X'), isNull);

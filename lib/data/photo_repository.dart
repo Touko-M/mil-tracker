@@ -34,7 +34,8 @@ abstract interface class PhotoRepository {
 
 /// Photos from the Planespotters.net public API.
 ///
-/// Lookup order: by hex, then by registration if the hex finds nothing.
+/// Lookup order: by hex, then by registration if the hex finds nothing or
+/// finds a different aircraft (see [_showsRegistration]).
 /// Results are kept in memory per hex, *including* "no photo", so the
 /// detail screen doesn't send new requests on every rebuild or refresh.
 class PlanespottersPhotoRepository implements PhotoRepository {
@@ -64,7 +65,10 @@ class PlanespottersPhotoRepository implements PhotoRepository {
   Future<AircraftPhoto?> _lookUp(String hex, String? registration) async {
     try {
       final byHex = await _get(['hex', hex]);
-      if (byHex != null || registration == null) return byHex;
+      if (registration == null) return byHex;
+      if (byHex != null && _showsRegistration(byHex, registration)) {
+        return byHex;
+      }
       return await _get(['reg', registration]);
     } catch (_) {
       // A failed request is *not* remembered, so opening the aircraft
@@ -72,6 +76,22 @@ class PlanespottersPhotoRepository implements PhotoRepository {
       _cache.remove(hex);
       rethrow;
     }
+  }
+
+  /// Whether [photo] is of the aircraft with this [registration].
+  ///
+  /// Needed because hex codes are reused: for a hex that moved to a new
+  /// aircraft, Planespotters may still return the old one (3b7b4a, a French
+  /// rescue helicopter, gives a customs helicopter). The API has no
+  /// registration field, but the photo link starts with it:
+  /// ".../photo/1783292/zk381-royal-air-force-...". Dashes and the like are
+  /// ignored, because sources write them differently.
+  static bool _showsRegistration(AircraftPhoto photo, String registration) {
+    String simplify(String s) =>
+        s.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+    final segments = Uri.tryParse(photo.pageUrl)?.pathSegments ?? const [];
+    return segments.isNotEmpty &&
+        simplify(segments.last).startsWith(simplify(registration));
   }
 
   /// GET /pub/photos/{kind}/{value}. Building the URL from pathSegments
