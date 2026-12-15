@@ -63,10 +63,7 @@ const Map<String, AircraftTypeInfo> _types = {
   ),
   'RFAL': AircraftTypeInfo('Dassault Rafale', AircraftCategory.fighter),
   // "GR4" (from the task) is the RAF variant name, not a designator.
-  'TOR': AircraftTypeInfo(
-    'Panavia Tornado',
-    AircraftCategory.fighter,
-  ), // VERIFY
+  'TOR': AircraftTypeInfo('Panavia Tornado', AircraftCategory.fighter),
   // Transport
   'C17': AircraftTypeInfo(
     'Boeing C-17 Globemaster III',
@@ -84,7 +81,7 @@ const Map<String, AircraftTypeInfo> _types = {
   'C5M': AircraftTypeInfo(
     'Lockheed C-5M Super Galaxy',
     AircraftCategory.transport,
-  ), // VERIFY
+  ),
   'C27J': AircraftTypeInfo(
     'Leonardo C-27J Spartan',
     AircraftCategory.transport,
@@ -109,14 +106,11 @@ const Map<String, AircraftTypeInfo> _types = {
     'Boeing KC-135R Stratotanker',
     AircraftCategory.tanker,
   ),
-  'KC46': AircraftTypeInfo(
-    'Boeing KC-46 Pegasus',
-    AircraftCategory.tanker,
-  ), // VERIFY
+  'KC46': AircraftTypeInfo('Boeing KC-46 Pegasus', AircraftCategory.tanker),
   'B762': AircraftTypeInfo(
     'Boeing 767-200 (KC-767 / KC-46 tanker)',
     AircraftCategory.tanker,
-  ), // VERIFY
+  ),
   // Reconnaissance / surveillance
   'R135': AircraftTypeInfo('Boeing RC-135', AircraftCategory.reconnaissance),
   'E3TF': AircraftTypeInfo(
@@ -126,31 +120,25 @@ const Map<String, AircraftTypeInfo> _types = {
   'E3CF': AircraftTypeInfo(
     'Boeing E-3 Sentry (AWACS, CFM56)',
     AircraftCategory.reconnaissance,
-  ), // VERIFY
+  ),
   'Q4': AircraftTypeInfo(
     'Northrop Grumman RQ-4 Global Hawk',
     AircraftCategory.reconnaissance,
-  ), // VERIFY
+  ),
   // Maritime patrol
   'P8': AircraftTypeInfo(
     'Boeing P-8 Poseidon',
     AircraftCategory.maritimePatrol,
   ),
-  'P3': AircraftTypeInfo(
-    'Lockheed P-3 Orion',
-    AircraftCategory.maritimePatrol,
-  ), // VERIFY
+  'P3': AircraftTypeInfo('Lockheed P-3 Orion', AircraftCategory.maritimePatrol),
   // Trainers (the most common types in the live data, mostly US training
   // flights: TEX2 alone was about 20% of all aircraft)
   'TEX2': AircraftTypeInfo('Beechcraft T-6 Texan II', AircraftCategory.trainer),
   'T38': AircraftTypeInfo('Northrop T-38 Talon', AircraftCategory.trainer),
   'HAWK': AircraftTypeInfo('BAE Systems Hawk', AircraftCategory.trainer),
   'PC21': AircraftTypeInfo('Pilatus PC-21', AircraftCategory.trainer),
-  'G115': AircraftTypeInfo(
-    'Grob G 115 (Tutor)',
-    AircraftCategory.trainer,
-  ), // VERIFY
-  'G120': AircraftTypeInfo('Grob G 120', AircraftCategory.trainer), // VERIFY
+  'G115': AircraftTypeInfo('Grob G 115 (Tutor)', AircraftCategory.trainer),
+  'G120': AircraftTypeInfo('Grob G 120', AircraftCategory.trainer),
   // Helicopters
   'H60': AircraftTypeInfo(
     'Sikorsky H-60 Black Hawk / Seahawk',
@@ -181,17 +169,11 @@ const Map<String, AircraftTypeInfo> _types = {
   'AS55': AircraftTypeInfo(
     'Airbus AS355 Écureuil 2',
     AircraftCategory.helicopter,
-  ), // VERIFY
+  ),
   'B412': AircraftTypeInfo('Bell 412', AircraftCategory.helicopter),
-  'B212': AircraftTypeInfo('Bell 212', AircraftCategory.helicopter), // VERIFY
-  'GAZL': AircraftTypeInfo(
-    'Aérospatiale Gazelle',
-    AircraftCategory.helicopter,
-  ), // VERIFY
-  'LYNX': AircraftTypeInfo(
-    'Westland Lynx',
-    AircraftCategory.helicopter,
-  ), // VERIFY
+  'B212': AircraftTypeInfo('Bell 212', AircraftCategory.helicopter),
+  'GAZL': AircraftTypeInfo('Aérospatiale Gazelle', AircraftCategory.helicopter),
+  'LYNX': AircraftTypeInfo('Westland Lynx', AircraftCategory.helicopter),
 };
 
 /// Returns the info for [typeCode], or `null` if the code is missing or not
