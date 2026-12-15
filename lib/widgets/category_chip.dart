@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/aircraft_types.dart';
+import 'category_icon.dart';
 import 'category_style.dart';
 
 /// Small coloured, non-interactive badge showing a category.
@@ -21,7 +22,7 @@ class CategoryBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
         children: [
-          Icon(category.icon, size: 16, color: category.color),
+          CategoryIcon(category, size: 16),
           Text(
             category.label,
             style: TextStyle(

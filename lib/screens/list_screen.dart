@@ -5,6 +5,7 @@ import '../data/aircraft_types.dart';
 import '../formatting.dart';
 import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/category_style.dart';
 import '../widgets/empty_filter_message.dart';
 import '../widgets/error_retry_view.dart';
@@ -118,7 +119,7 @@ class _ListScreenState extends State<ListScreen> {
           ),
           for (final category in AircraftCategory.values)
             FilterChip(
-              avatar: Icon(category.icon, color: category.color),
+              avatar: CategoryIcon(category),
               label: Text(category.label),
               selected: selected.contains(category),
               onSelected: (_) => controller.toggleCategory(category),
@@ -178,7 +179,7 @@ class _AircraftTile extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: category.color.withValues(alpha: 0.15),
-        child: Icon(category.icon, color: category.color),
+        child: CategoryIcon(category),
       ),
       title: Row(
         children: [

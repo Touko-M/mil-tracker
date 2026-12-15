@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/api_config.dart';
 import '../data/photo_repository.dart';
 import '../models/aircraft.dart';
-import 'category_style.dart';
+import 'category_icon.dart';
 import 'open_url.dart';
 
 /// The image area at the top of the detail screen: a Planespotters photo
@@ -136,7 +136,7 @@ class _Placeholder extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(category.icon, size: 64, color: category.color),
+            CategoryIcon(category, size: 64),
             const SizedBox(height: 8),
             Text(
               loading ? 'Loading photo…' : 'No photo available',

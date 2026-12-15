@@ -19,7 +19,9 @@ extension CategoryStyle on AircraftCategory {
     AircraftCategory.other => Colors.blueGrey.shade500,
   };
 
-  IconData get icon => switch (this) {
+  /// Null for helicopters: Material Icons has none, so `CategoryIcon` draws
+  /// one. Widgets should use `CategoryIcon` rather than this.
+  IconData? get icon => switch (this) {
     // Material has no fighter-jet icon; a rocket reads as "fast".
     AircraftCategory.fighter => Icons.rocket_launch,
     AircraftCategory.transport => Icons.inventory_2,
@@ -27,9 +29,7 @@ extension CategoryStyle on AircraftCategory {
     AircraftCategory.reconnaissance => Icons.radar,
     AircraftCategory.maritimePatrol => Icons.anchor,
     AircraftCategory.trainer => Icons.school,
-    // No helicopter icon in Material Icons; this one resembles a turning
-    // rotor seen from above. (Icons.toys, used before, is a toy car.)
-    AircraftCategory.helicopter => Icons.cyclone,
+    AircraftCategory.helicopter => null,
     AircraftCategory.other => Icons.flight,
   };
 }
