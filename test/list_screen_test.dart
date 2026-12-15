@@ -65,6 +65,25 @@ void main() {
     expect(find.text('nothing-matches'), findsNothing);
   });
 
+  testWidgets('"Following" with nothing to show explains why', (tester) async {
+    await pumpListScreen(tester);
+    await tester.pumpAndSettle();
+    final controller = tester
+        .element(find.byType(ListScreen))
+        .read<AircraftController>();
+
+    await tester.tap(find.text('Following'));
+    await tester.pump();
+    expect(find.textContaining('tap the star to follow it'), findsOneWidget);
+
+    controller.toggleFollow('ffffff'); // followed, but not in the data
+    await tester.pump();
+    expect(
+      find.text('None of the aircraft you follow are broadcasting right now.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('tapping a row opens details; star toggles following', (
     tester,
   ) async {

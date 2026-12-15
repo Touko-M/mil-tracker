@@ -9,6 +9,7 @@ import '../data/location_service.dart';
 import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
 import '../widgets/aircraft_marker.dart';
+import '../widgets/empty_filter_message.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/open_url.dart';
 import '../widgets/refresh_feedback.dart';
@@ -193,6 +194,12 @@ class _MapScreenState extends State<MapScreen> {
             if (onMap.isEmpty)
               _MapEmptyOverlay(
                 filtersActive: controller.hasActiveFilters,
+                message: controller.hasActiveFilters
+                    ? emptyFilterMessage(
+                        controller,
+                        fallback: 'No aircraft on the map match your filters.',
+                      )
+                    : 'No military aircraft are sending a position right now.',
                 onClearFilters: controller.clearFilters,
               ),
           ],
@@ -326,10 +333,12 @@ class _CountChip extends StatelessWidget {
 class _MapEmptyOverlay extends StatelessWidget {
   const _MapEmptyOverlay({
     required this.filtersActive,
+    required this.message,
     required this.onClearFilters,
   });
 
   final bool filtersActive;
+  final String message;
   final VoidCallback onClearFilters;
 
   @override
@@ -344,13 +353,7 @@ class _MapEmptyOverlay extends StatelessWidget {
             children: [
               Icon(filtersActive ? Icons.search_off : Icons.flight, size: 40),
               const SizedBox(height: 12),
-              Text(
-                filtersActive
-                    ? 'No aircraft on the map match your filters.'
-                    : 'No military aircraft are sending a position '
-                          'right now.',
-                textAlign: TextAlign.center,
-              ),
+              Text(message, textAlign: TextAlign.center),
               if (filtersActive) ...[
                 const SizedBox(height: 16),
                 FilledButton.icon(

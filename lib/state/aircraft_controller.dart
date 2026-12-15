@@ -122,6 +122,9 @@ class AircraftController extends ChangeNotifier {
 
   bool isFollowed(String hex) => _followedHexes.contains(hex);
 
+  /// Whether the user follows at least one aircraft, visible now or not.
+  bool get followsAny => _followedHexes.isNotEmpty;
+
   bool get hasActiveFilters =>
       _searchQuery.trim().isNotEmpty ||
       _selectedCategories.isNotEmpty ||

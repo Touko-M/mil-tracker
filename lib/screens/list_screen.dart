@@ -6,6 +6,7 @@ import '../formatting.dart';
 import '../models/aircraft.dart';
 import '../state/aircraft_controller.dart';
 import '../widgets/category_style.dart';
+import '../widgets/empty_filter_message.dart';
 import '../widgets/error_retry_view.dart';
 import '../widgets/refresh_feedback.dart';
 import 'detail_screen.dart';
@@ -133,7 +134,10 @@ class _ListScreenState extends State<ListScreen> {
     if (aircraft.isEmpty) {
       return controller.hasActiveFilters
           ? _EmptyState(
-              message: 'No aircraft match your filters.',
+              message: emptyFilterMessage(
+                controller,
+                fallback: 'No aircraft match your filters.',
+              ),
               onClearFilters: _clearFilters,
             )
           : const _EmptyState(
