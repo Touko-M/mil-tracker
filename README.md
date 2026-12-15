@@ -31,7 +31,7 @@ receiver coverage are missing too.
 | Source | Used for |
 |---|---|
 | [adsb.lol](https://www.adsb.lol/docs/open-data/api/) | Aircraft data (ODbL) |
-| [Planespotters.net](https://www.planespotters.net/) | Photos, credited per photo |
+| [Planespotters.net](https://www.planespotters.net/) | Photos, © individual photographers, credited per photo |
 | [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | Map (ODbL) |
 
 No API keys are needed.
